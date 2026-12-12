@@ -285,6 +285,7 @@ public class TranslationJob
 
             await WriteSubtitles(request, translatedSubtitles, stripSubtitleFormatting, subtitleTag, removeLanguageTag);
             await HandleCompletion(jobName, request, cancellationToken);
+            await QueueProofread(request);
         }
         catch (OperationCanceledException)
         {
@@ -342,6 +343,24 @@ public class TranslationJob
         await _translationRequestService.UpdateActiveCount();
         await _progressService.Emit(translationRequest, 100);
         await _scheduleService.UpdateJobState(jobName, JobStatus.Succeeded.GetDisplayName());
+    }
+
+    private async Task QueueProofread(TranslationRequest translationRequest)
+    {
+        if (await _settings.GetSetting(SettingKeys.Translation.ProofreadAfterTranslation) != "true")
+        {
+            return;
+        }
+
+        try
+        {
+            await _translationRequestService.ProofreadTranslationRequest(translationRequest);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Could not queue proofread for translation request {RequestId}",
+                translationRequest.Id);
+        }
     }
 
     private async Task HandleCancellation(string jobName, TranslationRequest request)
