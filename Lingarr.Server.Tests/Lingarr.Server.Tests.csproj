@@ -14,6 +14,9 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Services/Proofread/Dictionaries/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Lingarr.Server\Lingarr.Server.csproj" />
     <ProjectReference Include="..\Lingarr.Core\Lingarr.Core.csproj" />
   </ItemGroup>

@@ -13,7 +13,8 @@ using Lingarr.Server.Services.Translation.Base;
 
 namespace Lingarr.Server.Services.Translation;
 
-public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTranslationService, IProofreadService
+public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTranslationService, IProofreadService,
+    IStructuredCompletionService
 {
     private readonly HttpClient _httpClient;
     private readonly IRequestTemplateService _requestTemplateService;
@@ -235,6 +236,31 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
         throw new TranslationException("Proofread failed after maximum retry attempts.");
     }
 
+    public async Task<Dictionary<int, string>> CompleteLinesAsync(
+        string systemPrompt,
+        string userMessage,
+        string sourceLanguage,
+        string targetLanguage,
+        CancellationToken cancellationToken)
+    {
+        await InitializeAsync(sourceLanguage, targetLanguage);
+        if (!_isChatEndpoint)
+        {
+            throw new TranslationException("Structured completion requires a chat completions endpoint.");
+        }
+
+        Dictionary<string, string> replacements = new(_replacements)
+        {
+            ["model"] = _model!,
+            ["lineToTranslate"] = string.Empty,
+            ["contextBefore"] = string.Empty,
+            ["contextAfter"] = string.Empty
+        };
+        replacements["systemPrompt"] = ReplacePlaceholders(systemPrompt, replacements);
+        replacements["userMessage"] = userMessage;
+        return await TranslateBatchWithStructuredOutput(replacements, cancellationToken);
+    }
+
     private async Task<string> CompleteWithLocalAiApi(
         Dictionary<string, string> replacements,
         CancellationToken cancellationToken)
@@ -334,7 +360,9 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
         // Try structured output first (OpenAI-compatible format)
         try
         {
-            return await TranslateBatchWithStructuredOutput(subtitleBatch, cancellationToken);
+            return await TranslateBatchWithStructuredOutput(
+                GetBatchReplacements(_model!, JsonSerializer.Serialize(subtitleBatch)),
+                cancellationToken);
         }
         catch (Exception ex)
         {
@@ -344,7 +372,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
     }
 
     private async Task<Dictionary<int, string>> TranslateBatchWithStructuredOutput(
-        List<BatchSubtitleItem> subtitleBatch,
+        Dictionary<string, string> replacements,
         CancellationToken cancellationToken)
     {
         var responseFormat = new
@@ -389,7 +417,6 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
             }
         };
 
-        var replacements = GetBatchReplacements(_model!, JsonSerializer.Serialize(subtitleBatch));
         var bodyJson = _requestTemplateService.BuildRequestBody(_chatRequestTemplate!, replacements);
         bodyJson = _requestTemplateService.SetRequestFields(bodyJson, new Dictionary<string, object?>
         {

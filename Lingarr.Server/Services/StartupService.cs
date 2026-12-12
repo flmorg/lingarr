@@ -141,6 +141,10 @@ public class StartupService : IHostedService
             { "AI_USER_PROMPT", SettingKeys.Translation.AiUserPrompt },
             { "PROOFREAD_PROMPT", SettingKeys.Translation.ProofreadPrompt },
             { "PROOFREAD_USER_PROMPT", SettingKeys.Translation.ProofreadUserPrompt },
+            { "PROOFREAD_MODE", SettingKeys.Translation.ProofreadMode },
+            { "PROOFREAD_AFTER_TRANSLATION", SettingKeys.Translation.ProofreadAfterTranslation },
+            { "PROOFREAD_DICTIONARY_PATH", SettingKeys.Translation.ProofreadDictionaryPath },
+            { "PROOFREAD_ALLOWED_WORDS", SettingKeys.Translation.ProofreadAllowedWords },
 
             { "AUTH_ENABLED", SettingKeys.Authentication.AuthEnabled },
             { "TELEMETRY_ENABLED", SettingKeys.Telemetry.TelemetryEnabled }

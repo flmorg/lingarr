@@ -41,6 +41,7 @@
     <PackageReference Include="SharpCompress" />
     <PackageReference Include="Microting.EntityFrameworkCore.MySql" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
+    <PackageReference Include="WeCantSpell.Hunspell" />
   </ItemGroup>
 
   <ItemGroup>
