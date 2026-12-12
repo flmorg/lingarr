@@ -131,9 +131,11 @@ public class ProofreadJob
         catch (Exception ex)
         {
             translationRequest = await _translationRequestService.FailTranslationRequest(translationRequest, ex, jobId);
+            translationRequest.Status = TranslationStatus.Completed;
+            await _dbContext.SaveChangesAsync();
             await _scheduleService.UpdateJobState(jobName, JobStatus.Failed.GetDisplayName());
             await _translationRequestService.UpdateActiveCount();
-            await _progressService.Emit(translationRequest, 0);
+            await _progressService.Emit(translationRequest, 100);
             throw;
         }
     }
