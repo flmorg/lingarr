@@ -53,6 +53,25 @@ export const formatTime = (dateString: string | Date) => {
 }
 
 /**
+ * Formats a length of time in milliseconds into its two largest units.
+ * @example
+ * formatDuration(432000) // "7m 12s"
+ */
+export const formatDuration = (milliseconds: number) => {
+    const totalSeconds = Math.max(0, Math.round(milliseconds / 1000))
+    const hours = Math.floor(totalSeconds / 3600)
+    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const seconds = totalSeconds % 60
+    if (hours > 0) {
+        return `${hours}h ${minutes}m`
+    }
+    if (minutes > 0) {
+        return `${minutes}m ${seconds}s`
+    }
+    return `${seconds}s`
+}
+
+/**
  * Formats a date-only string into a short day label.
  * The value carries no time of day, so it is not converted between time zones.
  * @example

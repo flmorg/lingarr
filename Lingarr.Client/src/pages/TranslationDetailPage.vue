@@ -59,11 +59,32 @@
                                 {{ formatDateTime(detail.completedAt) }}
                             </div>
                         </div>
+                        <div v-if="runs.length > 0">
+                            <span class="font-semibold">Took</span>
+                            <div class="mt-1 text-sm">{{ formatDuration(totalRunTime) }}</div>
+                        </div>
+                        <div v-if="runs.length > 0 && runs[0].waited !== null">
+                            <span class="font-semibold">Waited</span>
+                            <div class="mt-1 text-sm">{{ formatDuration(runs[0].waited) }}</div>
+                        </div>
                         <div v-if="detail.subtitleToTranslate" class="col-span-2">
                             <span class="font-semibold">Subtitle Path</span>
                             <div class="mt-1 text-sm break-all">
                                 {{ detail.subtitleToTranslate }}
                             </div>
+                        </div>
+                    </div>
+                    <div v-if="runs.length > 1" class="flex flex-col gap-1 text-sm">
+                        <span class="font-semibold">Runs</span>
+                        <div v-for="(run, index) in runs" :key="index" class="text-primary-content/80">
+                            {{ run.kind }} · {{ formatDuration(run.duration) }} ·
+                            {{ run.end ? run.status : 'running' }}
+                            <span v-if="run.waited !== null" class="text-primary-content/50">
+                                · waited {{ formatDuration(run.waited) }}
+                            </span>
+                            <span class="text-primary-content/50">
+                                · started {{ formatDateTime(run.start) }}
+                            </span>
                         </div>
                     </div>
                     <div
@@ -241,10 +262,12 @@ import {
     ProofreadLineOrigin,
     PROOFREAD_LINE_ORIGIN,
     TRANSLATION_JOB_TYPE,
-    TRANSLATION_STATUS
+    TRANSLATION_STATUS,
+    TranslationJobType,
+    TranslationStatus as TranslationStatusValue
 } from '@/ts'
 import { useSignalR } from '@/composables/useSignalR'
-import { formatDateTime } from '@/utils/date'
+import { formatDateTime, formatDuration } from '@/utils/date'
 import services from '@/services'
 import useTranslationRequestStore from '@/store/translationRequest'
 import TranslationStatus from '@/components/common/TranslationStatus.vue'
@@ -284,6 +307,62 @@ const latestPosition = ref<number>(0)
 const proofreadState = reactive<Record<number, IProofreadLineState>>({})
 
 const onlyChangedLines = ref(false)
+const now = ref(Date.now())
+let clock: ReturnType<typeof setInterval> | undefined
+
+interface IRun {
+    kind: TranslationJobType
+    start: string
+    end: string | null
+    status: TranslationStatusValue
+    duration: number
+    waited: number | null
+}
+
+const endStatuses: TranslationStatusValue[] = [
+    TRANSLATION_STATUS.COMPLETED,
+    TRANSLATION_STATUS.FAILED,
+    TRANSLATION_STATUS.CANCELLED,
+    TRANSLATION_STATUS.INTERRUPTED
+]
+
+const runs = computed((): IRun[] => {
+    const events = [...(detail.value?.events ?? [])].sort(
+        (first, second) => Date.parse(first.createdAt) - Date.parse(second.createdAt)
+    )
+    const result: IRun[] = []
+    let current: IRun | null = null
+    let queuedAt: string | null = null
+    for (const event of events) {
+        if (event.status === TRANSLATION_STATUS.PENDING && !current) {
+            queuedAt = event.createdAt
+        } else if (event.status === TRANSLATION_STATUS.INPROGRESS && !current) {
+            current = {
+                kind:
+                    event.message === 'Proofread started'
+                        ? TRANSLATION_JOB_TYPE.PROOFREAD
+                        : TRANSLATION_JOB_TYPE.TRANSLATION,
+                start: event.createdAt,
+                end: null,
+                status: event.status,
+                duration: 0,
+                waited: queuedAt ? Date.parse(event.createdAt) - Date.parse(queuedAt) : null
+            }
+            result.push(current)
+            queuedAt = null
+        } else if (endStatuses.includes(event.status) && current) {
+            current.end = event.createdAt
+            current.status = event.status
+            current = null
+        }
+    }
+    for (const run of result) {
+        run.duration = (run.end ? Date.parse(run.end) : now.value) - Date.parse(run.start)
+    }
+    return result
+})
+
+const totalRunTime = computed(() => runs.value.reduce((total, run) => total + run.duration, 0))
 
 const reversedLines = computed(() => (detail.value ? [...detail.value.lines].reverse() : []))
 
@@ -330,8 +409,19 @@ const displayProgress = computed(() =>
     detail.value?.status === TRANSLATION_STATUS.COMPLETED ? 100 : progress.value
 )
 
+async function refreshEvents() {
+    if (!detail.value) {
+        return
+    }
+    const fresh = await services.translationRequest.get<ITranslationRequestDetail>(detail.value.id)
+    detail.value.events = fresh.events
+}
+
 const handleProgress = (requestProgress: IRequestProgress) => {
     if (detail.value && requestProgress.id === detail.value.id) {
+        if (requestProgress.status !== detail.value.status) {
+            refreshEvents()
+        }
         detail.value.status = requestProgress.status
         detail.value.jobType = requestProgress.jobType
         detail.value.processedLines = requestProgress.processedLines
@@ -460,6 +550,12 @@ onMounted(async () => {
         loading.value = false
     }
 
+    clock = setInterval(() => {
+        if (runs.value.some((run) => !run.end)) {
+            now.value = Date.now()
+        }
+    }, 1000)
+
     await translationRequestStore.fetchProofreadStatus()
 
     hubConnection.value = await signalR.connect(
@@ -473,6 +569,7 @@ onMounted(async () => {
 })
 
 onUnmounted(async () => {
+    clearInterval(clock)
     hubConnection.value?.off('RequestProgress', handleProgress)
     hubConnection.value?.off('LineTranslated', handleLineTranslated)
     hubConnection.value?.off('LineProofread', handleLineProofread)
