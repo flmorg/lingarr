@@ -39,7 +39,10 @@ export interface ITranslationRequest {
     translatedSubtitle?: string
     mediaType: MediaType
     status: TranslationStatus
+    jobType?: TranslationJobType | null
     progress: number
+    processedLines?: number | null
+    totalLines?: number | null
     completedAt?: string | null
     errorMessage?: string | null
     stackTrace?: string | null
@@ -121,7 +124,10 @@ export interface IRequestProgress {
     id: number
     jobId: string
     status: TranslationStatus
+    jobType: TranslationJobType | null
     progress: number
+    processedLines: number | null
+    totalLines: number | null
     completed: boolean
     completedAt?: string | null
     errorMessage?: string | null
@@ -180,6 +186,13 @@ export const MEDIA_TYPE = {
 } as const
 
 export type MediaType = (typeof MEDIA_TYPE)[keyof typeof MEDIA_TYPE]
+
+export const TRANSLATION_JOB_TYPE = {
+    TRANSLATION: 'Translation',
+    PROOFREAD: 'Proofread'
+} as const
+
+export type TranslationJobType = (typeof TRANSLATION_JOB_TYPE)[keyof typeof TRANSLATION_JOB_TYPE]
 
 export const TRANSLATION_STATUS = {
     PENDING: 'Pending',

@@ -20,7 +20,9 @@
                         <div>
                             <span class="font-semibold">Status</span>
                             <div class="mt-1">
-                                <TranslationStatus :translation-status="detail.status" />
+                                <TranslationStatus
+                                    :translation-status="detail.status"
+                                    :job-type="detail.jobType" />
                             </div>
                         </div>
                         <div>
@@ -82,12 +84,13 @@
                         <TranslationProgress :progress="displayProgress" />
                         <span class="text-primary-content shrink-0 text-sm font-medium">
                             {{ displayProgress }}%
+                            <template v-if="lineCount">· {{ lineCount }}</template>
                         </span>
                     </div>
                 </template>
             </CardComponent>
 
-            <CardComponent v-if="reversedLines.length > 0" title="Translated Lines">
+            <CardComponent v-if="reversedLines.length > 0" :title="linesTitle">
                 <template #content>
                     <div class="mb-2 flex justify-end">
                         <ToggleButton v-model="onlyChangedLines" size="small">
@@ -237,6 +240,7 @@ import {
     ISubtitleLineComparison,
     ProofreadLineOrigin,
     PROOFREAD_LINE_ORIGIN,
+    TRANSLATION_JOB_TYPE,
     TRANSLATION_STATUS
 } from '@/ts'
 import { useSignalR } from '@/composables/useSignalR'
@@ -301,10 +305,25 @@ const showProgress = computed(() => {
         return false
     }
     const status = detail.value.status
-    return (
-        (status === TRANSLATION_STATUS.INPROGRESS && progress.value > 0) ||
-        status === TRANSLATION_STATUS.COMPLETED
-    )
+    return status === TRANSLATION_STATUS.INPROGRESS || status === TRANSLATION_STATUS.COMPLETED
+})
+
+const isRunning = computed(() => detail.value?.status === TRANSLATION_STATUS.INPROGRESS)
+
+const lineCount = computed(() => {
+    if (!isRunning.value || !detail.value?.totalLines) {
+        return ''
+    }
+    return `${detail.value.processedLines ?? 0} / ${detail.value.totalLines} lines`
+})
+
+const linesTitle = computed(() => {
+    const total = detail.value?.totalLines
+    if (!isRunning.value || detail.value?.jobType !== TRANSLATION_JOB_TYPE.TRANSLATION || !total) {
+        return 'Translated Lines'
+    }
+    const processed = detail.value?.processedLines ?? 0
+    return `Translated Lines: ${processed} of ${total}, ${total - processed} left`
 })
 
 const displayProgress = computed(() =>
@@ -314,6 +333,9 @@ const displayProgress = computed(() =>
 const handleProgress = (requestProgress: IRequestProgress) => {
     if (detail.value && requestProgress.id === detail.value.id) {
         detail.value.status = requestProgress.status
+        detail.value.jobType = requestProgress.jobType
+        detail.value.processedLines = requestProgress.processedLines
+        detail.value.totalLines = requestProgress.totalLines
         progress.value = requestProgress.progress
         if (requestProgress.completedAt) {
             detail.value.completedAt = requestProgress.completedAt

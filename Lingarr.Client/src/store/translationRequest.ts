@@ -116,7 +116,10 @@ export const useTranslationRequestStore = defineStore('translateRequest', {
                         return {
                             ...request,
                             status: requestProgress.status,
+                            jobType: requestProgress.jobType,
                             progress: requestProgress.progress,
+                            processedLines: requestProgress.processedLines,
+                            totalLines: requestProgress.totalLines,
                             completedAt: requestProgress.completedAt,
                             errorMessage: requestProgress.errorMessage ?? request.errorMessage,
                             stackTrace: requestProgress.stackTrace ?? request.stackTrace,

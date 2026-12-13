@@ -100,20 +100,26 @@
                     </BadgeComponent>
                 </div>
                 <div class="flex w-full items-center xl:col-span-1 xl:w-auto xl:px-4 xl:py-2">
-                    <TranslationStatus :translation-status="item.status" />
+                    <TranslationStatus :translation-status="item.status" :job-type="item.jobType" />
                 </div>
                 <div
                     class="items-center xl:flex xl:px-4 xl:py-2"
                     :class="[
                         isSelectMode ? 'xl:col-span-1' : 'xl:col-span-2',
-                        item.status === TRANSLATION_STATUS.INPROGRESS && item.progress
+                        item.status === TRANSLATION_STATUS.INPROGRESS
                             ? 'flex w-full xl:w-auto'
                             : 'hidden'
                     ]">
                     <div
-                        v-if="item.status === TRANSLATION_STATUS.INPROGRESS && item.progress"
-                        class="w-full">
-                        <TranslationProgress :progress="item.progress" />
+                        v-if="item.status === TRANSLATION_STATUS.INPROGRESS"
+                        class="flex w-full flex-col gap-1">
+                        <TranslationProgress :progress="item.progress ?? 0" />
+                        <span class="text-primary-content/70 text-xs">
+                            {{ item.progress ?? 0 }}%
+                            <template v-if="item.totalLines">
+                                · {{ item.processedLines ?? 0 }} / {{ item.totalLines }} lines
+                            </template>
+                        </span>
                     </div>
                 </div>
                 <div
