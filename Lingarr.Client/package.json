@@ -8,7 +8,8 @@
         "build": "vue-tsc --noEmit && vite build",
         "preview": "vite preview",
         "format": "oxfmt ./src",
-        "lint": "oxlint ./src"
+        "lint": "oxlint ./src",
+        "test": "vitest run"
     },
     "dependencies": {
         "@microsoft/signalr": "^11.0.0",
@@ -25,11 +26,13 @@
         "@tailwindcss/vite": "^4.3.3",
         "@types/node": "^26.6.5",
         "@vitejs/plugin-vue": "^6.0.10",
+        "jsdom": "31.0.1",
         "oxfmt": "^0.80.0",
         "oxlint": "^1.89.0",
         "tailwindcss": "^4.3.3",
         "typescript": "^6.0.3",
         "vite": "^8.3.5",
+        "vitest": "5.1.0",
         "vue-tsc": "3.3.11"
     },
     "optionalDependencies": {
