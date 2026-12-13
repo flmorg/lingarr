@@ -39,6 +39,7 @@ public static class ApplicationBuilderExtensions
             });
         }
 
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.MapControllers();
         app.UseStaticFiles();

@@ -30,6 +30,8 @@ using Lingarr.Server.Services.Translation;
 using Lingarr.Migrations;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
 
@@ -136,6 +138,19 @@ public static class ServiceCollectionExtensions
         });
         
         builder.Services.AddAuthorization();
+
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("login", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 10,
+                    Window = TimeSpan.FromMinutes(5),
+                    QueueLimit = 0
+                }));
+        });
     }
 
     private static void ConfigureProviders(this WebApplicationBuilder builder)
