@@ -76,6 +76,7 @@
                         :class="isSelectMode ? 'md:col-span-7' : 'md:col-span-8'"
                         class="flex w-full items-center gap-2 md:w-auto md:px-4 md:py-2">
                         <CaretButton :is-expanded="expandedShow !== item.id" class="pr-2" />
+                        <PosterThumb :images="item.images" route="show" :title="item.title" />
                         <span>{{ item.title }}</span>
                         <ActiveTranslationBadge :show="item" />
                         <span v-if="isSelectMode" class="ml-auto md:hidden" @click.stop>
@@ -158,6 +159,7 @@ import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import ContextMenu from '@/components/layout/ContextMenu.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import ActiveTranslationBadge from '@/components/common/ActiveTranslationBadge.vue'
+import PosterThumb from '@/components/common/PosterThumb.vue'
 
 const instanceStore = useInstanceStore()
 const showStore = useShowStore()

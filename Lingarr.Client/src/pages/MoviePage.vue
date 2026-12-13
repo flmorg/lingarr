@@ -74,6 +74,7 @@
                     <div
                         :class="isSelectMode ? 'md:col-span-4' : 'md:col-span-5'"
                         class="flex w-full items-center gap-2 md:w-auto md:px-4 md:py-2">
+                        <PosterThumb :images="item.images" route="movie" :title="item.title" />
                         <span>{{ item.title }}</span>
                         <ActiveTranslationBadge
                             :media-id="item.id"
@@ -175,6 +176,7 @@ import ThresholdInput from '@/components/common/ThresholdInput.vue'
 import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import ActiveTranslationBadge from '@/components/common/ActiveTranslationBadge.vue'
+import PosterThumb from '@/components/common/PosterThumb.vue'
 
 const movieStore = useMovieStore()
 const settingStore = useSettingStore()
