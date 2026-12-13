@@ -94,6 +94,24 @@
                         label="Subtitle tag"
                         @update:validation="(val) => (isValid.subtitleTag = val)" />
                 </div>
+
+                <div class="flex flex-col space-y-4">
+                    <div class="flex flex-col space-x-2">
+                        <span class="font-semibold">Output name pattern</span>
+                        Pattern for the translated subtitle file name. Use {name} for the media name,
+                        {lang} for the target language and {tag} for the subtitle tag. Empty
+                        segments are removed. The pattern must contain {name}.
+                    </div>
+                    <InputComponent
+                        v-model="subtitleOutputPattern"
+                        :validation-type="INPUT_VALIDATION_TYPE.STRING"
+                        label="Output name pattern"
+                        @update:validation="(val) => (isValid.subtitleOutputPattern = val)" />
+                    <span class="text-sm">
+                        Example:
+                        <span class="font-mono font-semibold">{{ outputPatternExample }}</span>
+                    </span>
+                </div>
             </div>
         </template>
     </CardComponent>
@@ -112,7 +130,8 @@ import InputComponent from '@/components/common/InputComponent.vue'
 const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const settingsStore = useSettingStore()
 const isValid = reactive({
-    subtitleTag: true
+    subtitleTag: true,
+    subtitleOutputPattern: true
 })
 
 const ignoreCaptions = computed({
@@ -177,5 +196,30 @@ const subtitleTag = computed({
         settingsStore.updateSetting(SETTINGS.SUBTITLE_TAG, newValue, isValid.subtitleTag)
         saveNotification.value?.show()
     }
+})
+
+const subtitleOutputPattern = computed({
+    get: (): string => settingsStore.getSetting(SETTINGS.SUBTITLE_OUTPUT_PATTERN) as string,
+    set: (newValue: string): void => {
+        settingsStore.updateSetting(
+            SETTINGS.SUBTITLE_OUTPUT_PATTERN,
+            newValue,
+            isValid.subtitleOutputPattern
+        )
+        saveNotification.value?.show()
+    }
+})
+
+const outputPatternExample = computed((): string => {
+    const configured = (subtitleOutputPattern.value ?? '').trim()
+    const pattern = configured.includes('{name}') ? configured : '{name}.{lang}.{tag}'
+    const language = removeLanguageTag.value == 'true' ? '' : 'ro'
+    const tag = useSubtitleTagging.value == 'true' ? (subtitleTag.value ?? '').toLowerCase() : ''
+    const collapsed = pattern
+        .replace('{lang}', language)
+        .replace('{tag}', tag)
+        .replace(/([._\- ])\1+/g, '$1')
+        .replace(/^[._\- ]+|[._\- ]+$/g, '')
+    return collapsed.replace('{name}', 'Episode') + '.srt'
 })
 </script>

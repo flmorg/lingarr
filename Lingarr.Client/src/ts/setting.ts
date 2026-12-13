@@ -40,6 +40,7 @@ export const SETTINGS = {
     USE_SUBTITLE_TAGGING: 'use_subtitle_tagging',
     REMOVE_LANGUAGE_TAG: 'remove_language_tag',
     SUBTITLE_TAG: 'subtitle_tag',
+    SUBTITLE_OUTPUT_PATTERN: 'subtitle_output_pattern',
     IGNORE_CAPTIONS: 'ignore_captions',
     FIRST_TARGET_ONLY: 'first_target_only',
     REQUEST_TIMEOUT: 'request_timeout',
@@ -100,6 +101,7 @@ export interface ISettings {
     use_subtitle_tagging: string
     remove_language_tag: string
     subtitle_tag: string
+    subtitle_output_pattern: string
     ignore_captions: string
     first_target_only: string
     request_timeout: string
