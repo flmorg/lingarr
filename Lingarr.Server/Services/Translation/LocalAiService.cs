@@ -16,6 +16,8 @@ namespace Lingarr.Server.Services.Translation;
 public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTranslationService, IProofreadService,
     IStructuredCompletionService
 {
+    private const int RetryContextLines = 5;
+
     private readonly HttpClient _httpClient;
     private readonly IRequestTemplateService _requestTemplateService;
     private string? _model;
@@ -294,28 +296,33 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
         
         var delay = _retryDelay;
         Dictionary<int, string> translated = [];
-        List<BatchSubtitleItem> pending = subtitleBatch;
+        List<BatchSubtitleItem> request = subtitleBatch;
         for (var attempt = 1; attempt <= _maxRetries; attempt++)
         {
             try
             {
-                Dictionary<int, string> result = await TranslateBatchWithLocalAiApi(pending, linked.Token);
-                foreach (BatchSubtitleItem item in pending)
+                Dictionary<int, string> result = await TranslateBatchWithLocalAiApi(request, linked.Token);
+                foreach (BatchSubtitleItem item in request)
                 {
-                    if (result.TryGetValue(item.Position, out string? line))
+                    if (!translated.ContainsKey(item.Position) && result.TryGetValue(item.Position, out string? line))
                     {
                         translated[item.Position] = line;
                     }
                 }
 
-                pending = subtitleBatch.Where(item => !translated.ContainsKey(item.Position)).ToList();
-                if (pending.Count == 0)
+                List<int> missing = Enumerable.Range(0, subtitleBatch.Count)
+                    .Where(index => !translated.ContainsKey(subtitleBatch[index].Position))
+                    .ToList();
+                if (missing.Count == 0)
                 {
                     return translated;
                 }
 
+                request = subtitleBatch
+                    .Where((_, index) => missing.Any(missingIndex => Math.Abs(missingIndex - index) <= RetryContextLines))
+                    .ToList();
                 throw new TranslationParseException(
-                    $"The response is missing {pending.Count} of {subtitleBatch.Count} subtitle positions");
+                    $"The response is missing {missing.Count} of {subtitleBatch.Count} subtitle positions");
             }
             catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
             {

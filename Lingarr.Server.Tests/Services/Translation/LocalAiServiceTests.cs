@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -111,22 +112,27 @@ public class LocalAiServiceTests
     }
 
     [Fact]
-    public async Task TranslateBatchAsync_ShouldRequestOnlyMissingPositions_WhenResponseIsPartial()
+    public async Task TranslateBatchAsync_ShouldRetryMissingPositionsWithContext_WhenResponseIsPartial()
     {
         UseSettings(ChatEndpoint);
+        List<BatchSubtitleItem> batch = Enumerable.Range(1, 20)
+            .Select(position => new BatchSubtitleItem { Position = position, Line = $"source {position}." })
+            .ToList();
         Queue<HttpResponseMessage> responses = new([
-            ChatResponse("{\"translations\":[{\"position\":1,\"line\":\"Hola\"},{\"position\":20,\"line\":\"Mundo\"}]}"),
-            ChatResponse("{\"translations\":[{\"position\":2,\"line\":\"Mundo\"}]}")
+            ChatResponse(Translations(Enumerable.Range(1, 20).Where(position => position != 15), "first")),
+            ChatResponse(Translations(Enumerable.Range(10, 11), "second"))
         ]);
         List<string> requestBodies = CaptureRequestBodies(() => responses.Dequeue());
 
-        Dictionary<int, string> result = await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+        Dictionary<int, string> result = await _service.TranslateBatchAsync(batch, "en", "es", CancellationToken.None);
 
-        Assert.Equal("Hola", result[1]);
-        Assert.Equal("Mundo", result[2]);
+        Assert.Equal(20, result.Count);
+        Assert.Equal("first 14", result[14]);
+        Assert.Equal("second 15", result[15]);
         Assert.Equal(2, requestBodies.Count);
-        Assert.DoesNotContain("Hello", requestBodies[1]);
-        Assert.Contains("World", requestBodies[1]);
+        Assert.DoesNotContain("source 9.", requestBodies[1]);
+        Assert.Contains("source 10.", requestBodies[1]);
+        Assert.Contains("source 20.", requestBodies[1]);
     }
 
     [Fact]
@@ -245,6 +251,12 @@ public class LocalAiServiceTests
         using var body = JsonDocument.Parse(request);
         Assert.False(body.RootElement.TryGetProperty("response_format", out _));
     }
+
+    private static string Translations(IEnumerable<int> positions, string prefix) =>
+        JsonSerializer.Serialize(new
+        {
+            translations = positions.Select(position => new { position, line = $"{prefix} {position}" })
+        });
 
     private static List<BatchSubtitleItem> Batch() =>
     [
