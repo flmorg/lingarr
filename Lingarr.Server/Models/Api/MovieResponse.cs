@@ -16,4 +16,6 @@ public class MovieResponse
     public List<Subtitles> Subtitles { get; set; } = new();
     public bool IncludeInTranslation { get; set; }
     public int? TranslationAgeThreshold { get; set; }
+    public string? Glossary { get; set; }
+    public string? PromptOverride { get; set; }
 }

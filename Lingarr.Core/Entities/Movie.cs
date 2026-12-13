@@ -13,4 +13,6 @@ public class Movie : BaseEntity, IMedia
     public List<Image> Images { get; set; } = new();
     public bool IncludeInTranslation { get; set; } = true;
     public int? TranslationAgeThreshold { get; set; }
+    public string? Glossary { get; set; }
+    public string? PromptOverride { get; set; }
 }

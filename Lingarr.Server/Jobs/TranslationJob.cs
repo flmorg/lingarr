@@ -9,8 +9,11 @@ using Lingarr.Core.Enum;
 using Lingarr.Server.Filters;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Interfaces.Services.Translation;
+using Lingarr.Server.Extensions;
+using Lingarr.Server.Models;
 using Lingarr.Server.Models.FileSystem;
 using Lingarr.Server.Services;
+using Lingarr.Server.Services.Translation.Base;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Extensions;
 using SubtitleValidationOptions = Lingarr.Server.Models.SubtitleValidationOptions;
@@ -192,6 +195,15 @@ public class TranslationJob
             if (services.Count == 0)
             {
                 throw new TranslationException($"No usable translation services configured: [{string.Join(", ", instances.Select(instance => instance.Name))}]");
+            }
+            MediaPromptContext? mediaPromptContext = await _dbContext.GetMediaPromptContext(
+                request.MediaId, request.MediaType, cancellationToken);
+            foreach (TranslationServiceEntry entry in services)
+            {
+                if (entry.Service is BaseLanguageService languageService)
+                {
+                    languageService.SetMediaPromptContext(mediaPromptContext);
+                }
             }
             var translator = new SubtitleTranslationService(services, _logger, _progressService, useTranslatedContext);
             var subtitles = await _subtitleService.ReadSubtitles(request.SubtitleToTranslate);

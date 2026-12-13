@@ -93,7 +93,9 @@ public class MediaService : IMediaService
                 Images = movie.Images,
                 Subtitles = subtitles,
                 IncludeInTranslation = movie.IncludeInTranslation,
-                TranslationAgeThreshold = movie.TranslationAgeThreshold
+                TranslationAgeThreshold = movie.TranslationAgeThreshold,
+                Glossary = movie.Glossary,
+                PromptOverride = movie.PromptOverride
             };
             enrichedMovies.Add(enrichedMovie);
         }

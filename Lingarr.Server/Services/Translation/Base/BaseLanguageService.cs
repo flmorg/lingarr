@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-using System.Text.RegularExpressions;
 using Lingarr.Contracts.Models;
 using Lingarr.Contracts.Models.Batch;
 using Lingarr.Server.Exceptions;
@@ -11,8 +10,6 @@ namespace Lingarr.Server.Services.Translation.Base;
 
 public abstract class BaseLanguageService : BaseTranslationService
 {
-    private static readonly Regex PlaceholderPattern = new(@"\{(\w+)\}", RegexOptions.Compiled);
-
     private protected static readonly JsonSerializerOptions StructuredBatchSerializerOptions = new()
     {
         TypeInfoResolver = new DefaultJsonTypeInfoResolver
@@ -28,6 +25,7 @@ public abstract class BaseLanguageService : BaseTranslationService
     protected string? _proofreadPrompt;
     protected string? _proofreadUserPrompt;
     protected Dictionary<string, string> _replacements;
+    private MediaPromptContext? _mediaPromptContext;
 
     protected BaseLanguageService(
         ISettingService settings,
@@ -41,13 +39,12 @@ public abstract class BaseLanguageService : BaseTranslationService
 
     protected static string ReplacePlaceholders(string? template, Dictionary<string, string> replacements)
     {
-        if (string.IsNullOrEmpty(template))
-        {
-            return string.Empty;
-        }
+        return PromptAssembler.ReplacePlaceholders(template, replacements);
+    }
 
-        return PlaceholderPattern.Replace(template, match =>
-            replacements.TryGetValue(match.Groups[1].Value, out var value) ? value : match.Value);
+    public void SetMediaPromptContext(MediaPromptContext? context)
+    {
+        _mediaPromptContext = context;
     }
 
     protected Dictionary<string, string> GetReplacements(
@@ -63,7 +60,8 @@ public abstract class BaseLanguageService : BaseTranslationService
             ["contextBefore"] = string.Join("\n", contextLinesBefore ?? []),
             ["contextAfter"] = string.Join("\n", contextLinesAfter ?? [])
         };
-        var systemPrompt = ReplacePlaceholders(_prompt, replacements);
+        replacements[PromptAssembler.GlossaryKey] = PromptAssembler.NormalizeGlossary(_mediaPromptContext?.Glossary);
+        var systemPrompt = PromptAssembler.BuildSystemPrompt(_prompt, _mediaPromptContext, replacements);
         var userMessage = string.IsNullOrEmpty(_userPrompt)
             ? lineToTranslate
             : ReplacePlaceholders(_userPrompt, replacements);
@@ -81,7 +79,8 @@ public abstract class BaseLanguageService : BaseTranslationService
             ["contextBefore"] = string.Empty,
             ["contextAfter"] = string.Empty
         };
-        replacements["systemPrompt"] = ReplacePlaceholders(_prompt, replacements);
+        replacements[PromptAssembler.GlossaryKey] = PromptAssembler.NormalizeGlossary(_mediaPromptContext?.Glossary);
+        replacements["systemPrompt"] = PromptAssembler.BuildSystemPrompt(_prompt, _mediaPromptContext, replacements);
         replacements["userMessage"] = serializedBatch;
         return replacements;
     }
