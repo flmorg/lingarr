@@ -5,7 +5,6 @@
             Sonarr and Radarr.
         </template>
         <template #content>
-            <SaveNotification ref="saveNotification" />
             <div class="flex flex-col space-y-2 pb-4">
                 <span class="font-semibold">Set movie indexer:</span>
                 <InputComponent
@@ -90,9 +89,7 @@ import { INPUT_TYPE, INPUT_VALIDATION_TYPE, SETTINGS } from '@/ts'
 import CardComponent from '@/components/common/CardComponent.vue'
 import InputComponent from '@/components/common/InputComponent.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
-import SaveNotification from '@/components/common/SaveNotification.vue'
 
-const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const maxTranslationsPerRunIsValid = ref(false)
 const movieAgeThresholdIsValid = ref(false)
 const showAgeThresholdIsValid = ref(false)
@@ -106,7 +103,6 @@ const automationEnabled = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.AUTOMATION_ENABLED) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.AUTOMATION_ENABLED, newValue, true)
-        saveNotification.value?.show()
     }
 })
 const movieSchedule = computed({
@@ -114,7 +110,6 @@ const movieSchedule = computed({
     set: (newValue: string): void => {
         if (movieScheduleIsValid.value) {
             settingsStore.updateSetting(SETTINGS.MOVIE_SCHEDULE, newValue, true)
-            saveNotification.value?.show()
         }
     }
 })
@@ -123,7 +118,6 @@ const showSchedule = computed({
     set: (newValue: string): void => {
         if (showScheduleIsValid.value) {
             settingsStore.updateSetting(SETTINGS.SHOW_SCHEDULE, newValue, true)
-            saveNotification.value?.show()
         }
     }
 })
@@ -132,7 +126,6 @@ const translationSchedule = computed({
     set: (newValue: string): void => {
         if (translationScheduleIsValid.value) {
             settingsStore.updateSetting(SETTINGS.TRANSLATION_SCHEDULE, newValue, true)
-            saveNotification.value?.show()
         }
     }
 })
@@ -140,7 +133,6 @@ const maxTranslationsPerRun = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.MAX_TRANSLATIONS_PER_RUN) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.MAX_TRANSLATIONS_PER_RUN, newValue, true)
-        saveNotification.value?.show()
     }
 })
 
@@ -148,7 +140,6 @@ const movieAgeThreshold = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.MOVIE_AGE_THRESHOLD) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.MOVIE_AGE_THRESHOLD, newValue, true)
-        saveNotification.value?.show()
     }
 })
 
@@ -156,7 +147,6 @@ const showAgeThreshold = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.SHOW_AGE_THRESHOLD) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.SHOW_AGE_THRESHOLD, newValue, true)
-        saveNotification.value?.show()
     }
 })
 </script>

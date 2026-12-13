@@ -4,7 +4,6 @@
             Modify translation request settings by changing retry options or batch size if available in the service.
         </template>
         <template #content>
-            <SaveNotification ref="saveNotification" />
 
             <template v-if="supportsBatchTranslation">
                 <div class="flex flex-col space-x-2">
@@ -72,16 +71,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, reactive } from 'vue'
+import { computed, onMounted, reactive } from 'vue'
 import { useSettingStore } from '@/store/setting'
 import { useTranslationServiceStore } from '@/store/translationService'
 import { BATCH_SERVICE_TYPES, INPUT_VALIDATION_TYPE, SETTINGS } from '@/ts'
 import CardComponent from '@/components/common/CardComponent.vue'
-import SaveNotification from '@/components/common/SaveNotification.vue'
 import InputComponent from '@/components/common/InputComponent.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 
-const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const settingsStore = useSettingStore()
 const translationServiceStore = useTranslationServiceStore()
 const isValid = reactive({
@@ -110,7 +107,6 @@ const useBatchTranslation = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.USE_BATCH_TRANSLATION) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.USE_BATCH_TRANSLATION, newValue, true)
-        saveNotification.value?.show()
     }
 })
 
@@ -118,7 +114,6 @@ const maxBatchSize = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.MAX_BATCH_SIZE) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.MAX_BATCH_SIZE, newValue, isValid.maxBatchSize)
-        saveNotification.value?.show()
     }
 })
 
@@ -126,7 +121,6 @@ const requestTimeout = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.REQUEST_TIMEOUT) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.REQUEST_TIMEOUT, newValue, isValid.requestTimeout)
-        saveNotification.value?.show()
     }
 })
 
@@ -134,7 +128,6 @@ const maxRetries = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.MAX_RETRIES) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.MAX_RETRIES, newValue, isValid.maxRetries)
-        saveNotification.value?.show()
     }
 })
 
@@ -142,7 +135,6 @@ const retryDelay = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.RETRY_DELAY) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.RETRY_DELAY, newValue, isValid.retryDelay)
-        saveNotification.value?.show()
     }
 })
 
@@ -154,7 +146,6 @@ const retryDelayMultiplier = computed({
             newValue,
             isValid.retryDelayMultiplier
         )
-        saveNotification.value?.show()
     }
 })
 </script>

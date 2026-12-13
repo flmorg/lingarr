@@ -2,6 +2,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia'
 import { ISettings, ITranslationServiceInstance, IUseTranslationServiceStore } from '@/ts'
 import services from '@/services'
 import { useSettingStore } from '@/store/setting'
+import { useNotificationStore } from '@/store/notification'
 
 export const useTranslationServiceStore = defineStore('translationService', {
     state: (): IUseTranslationServiceStore => ({
@@ -71,7 +72,9 @@ export const useTranslationServiceStore = defineStore('translationService', {
             }
             this.settings[id][key] = value
             if (isValid) {
-                await services.translationService.setSetting(id, { key, value })
+                await useNotificationStore().trackSave(() =>
+                    services.translationService.setSetting(id, { key, value })
+                )
             }
         },
         async removeSetting(id: number, key: string): Promise<void> {

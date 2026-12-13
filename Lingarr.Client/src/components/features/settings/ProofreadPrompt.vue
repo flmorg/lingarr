@@ -5,7 +5,6 @@
         </template>
         <template #content>
             <div class="flex flex-col space-y-4">
-                <SaveNotification ref="saveNotification" />
                 <div class="flex flex-col space-x-2">
                     <span class="font-semibold">Own proofread prompts for this service</span>
                     When disabled, this service uses the global proofread prompts.
@@ -53,14 +52,12 @@ import { PLACEHOLDER, SETTINGS } from '@/ts'
 import CardComponent from '@/components/common/CardComponent.vue'
 import TextAreaComponent from '@/components/common/TextAreaComponent.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
-import SaveNotification from '@/components/common/SaveNotification.vue'
 
 const props = defineProps<{
     serviceId: number
 }>()
 
 const translationServiceStore = useTranslationServiceStore()
-const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const isSystemPromptValid = ref(false)
 const isUserPromptValid = ref(false)
 
@@ -75,7 +72,6 @@ const hasOwnPrompts = computed({
             [SETTINGS.PROOFREAD_PROMPT, SETTINGS.PROOFREAD_USER_PROMPT],
             newValue === 'true'
         )
-        saveNotification.value?.show()
     }
 })
 
@@ -88,9 +84,6 @@ const proofreadPrompt = computed({
             newValue,
             isSystemPromptValid.value
         )
-        if (isSystemPromptValid.value) {
-            saveNotification.value?.show()
-        }
     }
 })
 
@@ -103,9 +96,6 @@ const proofreadUserPrompt = computed({
             newValue,
             isUserPromptValid.value
         )
-        if (isUserPromptValid.value) {
-            saveNotification.value?.show()
-        }
     }
 })
 </script>

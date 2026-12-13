@@ -7,7 +7,6 @@
         </template>
         <template #content>
             <div class="flex flex-col space-y-4">
-                <SaveNotification ref="saveNotification" />
 
                 <div class="flex flex-col space-x-2">
                     <span class="font-semibold">Extract embedded subtitles:</span>
@@ -23,22 +22,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { SETTINGS } from '@/ts'
 import { useSettingStore } from '@/store/setting'
 
 import CardComponent from '@/components/common/CardComponent.vue'
-import SaveNotification from '@/components/common/SaveNotification.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 
-const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const settingsStore = useSettingStore()
 
 const extractionEnabled = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.SUBTITLE_EXTRACTION_ENABLED) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.SUBTITLE_EXTRACTION_ENABLED, newValue, true)
-        saveNotification.value?.show()
     }
 })
 </script>

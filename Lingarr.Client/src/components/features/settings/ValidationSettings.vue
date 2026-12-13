@@ -6,7 +6,6 @@
         </template>
         <template #content>
             <div class="flex flex-col space-y-4">
-                <SaveNotification ref="saveNotification" />
 
                 <div class="flex flex-col space-x-2">
                     <span class="font-semibold">Enable validation:</span>
@@ -111,16 +110,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
+import { reactive, computed } from 'vue'
 import { INPUT_VALIDATION_TYPE, SETTINGS } from '@/ts'
 import { useSettingStore } from '@/store/setting'
 
 import CardComponent from '@/components/common/CardComponent.vue'
-import SaveNotification from '@/components/common/SaveNotification.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 import InputComponent from '@/components/common/InputComponent.vue'
 
-const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const settingsStore = useSettingStore()
 
 const isValid = reactive({
@@ -135,7 +132,6 @@ const validationEnabled = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.SUBTITLE_VALIDATION_ENABLED) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.SUBTITLE_VALIDATION_ENABLED, newValue, true)
-        saveNotification.value?.show()
     }
 })
 
@@ -147,9 +143,6 @@ const maxDurationSecs = computed({
             newValue,
             isValid.maxDurationSecs
         )
-        if (isValid.maxDurationSecs) {
-            saveNotification.value?.show()
-        }
     }
 })
 
@@ -161,9 +154,6 @@ const minDurationMs = computed({
             newValue,
             isValid.minDurationMs
         )
-        if (isValid.minDurationMs) {
-            saveNotification.value?.show()
-        }
     }
 })
 
@@ -175,9 +165,6 @@ const minSubtitleLength = computed({
             newValue,
             isValid.minSubtitleLength
         )
-        if (isValid.minSubtitleLength) {
-            saveNotification.value?.show()
-        }
     }
 })
 
@@ -189,9 +176,6 @@ const maxSubtitleLength = computed({
             newValue,
             isValid.maxSubtitleLength
         )
-        if (isValid.maxSubtitleLength) {
-            saveNotification.value?.show()
-        }
     }
 })
 
@@ -203,9 +187,6 @@ const maxFileSizeBytes = computed({
             newValue,
             isValid.maxFileSizeBytes
         )
-        if (isValid.maxFileSizeBytes) {
-            saveNotification.value?.show()
-        }
     }
 })
 </script>

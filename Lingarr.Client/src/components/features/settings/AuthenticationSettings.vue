@@ -25,13 +25,11 @@ import { computed, ref } from 'vue'
 import { useSettingStore } from '@/store/setting'
 import { SETTINGS } from '@/ts'
 import CardComponent from '@/components/common/CardComponent.vue'
-import SaveNotification from '@/components/common/SaveNotification.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 import StatusMessage from '@/components/common/StatusMessage.vue'
 import services from '@/services'
 
 const settingsStore = useSettingStore()
-const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const error = ref<string>('')
 
 const authEnabled = computed({
@@ -58,7 +56,6 @@ const authEnabled = computed({
 
         error.value = ''
         settingsStore.updateSetting(SETTINGS.AUTH_ENABLED, newValue.toString(), true)
-        saveNotification.value?.show()
     }
 })
 </script>

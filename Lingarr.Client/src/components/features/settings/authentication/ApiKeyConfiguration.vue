@@ -52,21 +52,18 @@ import { useSettingStore } from '@/store/setting'
 import services from '@/services'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import CardComponent from '@/components/common/CardComponent.vue'
-import SaveNotification from '@/components/common/SaveNotification.vue'
 
 const settingsStore = useSettingStore()
 const { title } = defineProps<{
     title?: string
 }>()
 
-const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const loading = ref(false)
 
 const authEnabled = computed({
     get: () => settingsStore.getSetting(SETTINGS.AUTH_ENABLED) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.AUTH_ENABLED, newValue.toString(), true)
-        saveNotification.value?.show()
     }
 })
 
@@ -74,7 +71,6 @@ const apiKey = computed({
 get: () => settingsStore.getEncryptedSetting(ENCRYPTED_SETTINGS.API_KEY),
     set: (newValue: string): void => {
         settingsStore.updateEncryptedSetting(ENCRYPTED_SETTINGS.API_KEY, newValue.toString())
-        saveNotification.value?.show()
     }
 })
 

@@ -5,7 +5,6 @@
         </template>
         <template #content>
             <div class="flex flex-col space-y-4">
-                <SaveNotification ref="saveNotification" />
                 <div class="flex flex-col space-x-2">
                     <span class="font-semibold">Own translation prompts for this service</span>
                     When disabled, this service uses the global translation prompts. The context
@@ -94,7 +93,6 @@ import CardComponent from '@/components/common/CardComponent.vue'
 import TextAreaComponent from '@/components/common/TextAreaComponent.vue'
 import InputComponent from '@/components/common/InputComponent.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
-import SaveNotification from '@/components/common/SaveNotification.vue'
 
 const props = defineProps<{
     serviceId: number
@@ -102,7 +100,6 @@ const props = defineProps<{
 
 const settingsStore = useSettingStore()
 const translationServiceStore = useTranslationServiceStore()
-const saveNotification = ref<InstanceType<typeof SaveNotification> | null>(null)
 const isSystemPromptValid = ref(false)
 const isUserPromptValid = ref(false)
 const isValid = reactive({
@@ -137,7 +134,6 @@ const hasOwnPrompts = computed({
             [SETTINGS.AI_PROMPT, SETTINGS.AI_USER_PROMPT],
             newValue === 'true'
         )
-        saveNotification.value?.show()
     }
 })
 
@@ -150,9 +146,6 @@ const aiPrompt = computed({
             newValue,
             isSystemPromptValid.value
         )
-        if (isSystemPromptValid.value) {
-            saveNotification.value?.show()
-        }
     }
 })
 
@@ -165,9 +158,6 @@ const aiUserPrompt = computed({
             newValue,
             isUserPromptValid.value
         )
-        if (isUserPromptValid.value) {
-            saveNotification.value?.show()
-        }
     }
 })
 
@@ -175,9 +165,6 @@ const contextBefore = computed({
     get: () => settingsStore.getSetting(SETTINGS.AI_CONTEXT_BEFORE) as string,
     set: (newValue: string) => {
         settingsStore.updateSetting(SETTINGS.AI_CONTEXT_BEFORE, newValue, isValid.contextBefore)
-        if (isValid.contextBefore) {
-            saveNotification.value?.show()
-        }
     }
 })
 
@@ -185,9 +172,6 @@ const contextAfter = computed({
     get: () => settingsStore.getSetting(SETTINGS.AI_CONTEXT_AFTER) as string,
     set: (newValue: string) => {
         settingsStore.updateSetting(SETTINGS.AI_CONTEXT_AFTER, newValue, isValid.contextAfter)
-        if (isValid.contextAfter) {
-            saveNotification.value?.show()
-        }
     }
 })
 
@@ -195,7 +179,6 @@ const useTranslatedContext = computed({
     get: () => settingsStore.getSetting(SETTINGS.AI_CONTEXT_USE_TRANSLATED) as string,
     set: (newValue: string) => {
         settingsStore.updateSetting(SETTINGS.AI_CONTEXT_USE_TRANSLATED, newValue, true)
-        saveNotification.value?.show()
     }
 })
 </script>

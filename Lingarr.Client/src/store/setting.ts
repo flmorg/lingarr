@@ -8,6 +8,7 @@ import {
 } from '@/ts'
 import services from '@/services'
 import { useInstanceStore } from '@/store/instance'
+import { useNotificationStore } from '@/store/notification'
 
 export const useSettingStore = defineStore('setting', {
     state: (): IUseSettingStore => ({
@@ -53,14 +54,16 @@ export const useSettingStore = defineStore('setting', {
         ): Promise<void> {
             this.encrypted_settings[key] = value
             if (isValid) {
-                await services.setting.setEncryptedSetting(key, value)
+                await useNotificationStore().trackSave(() =>
+                    services.setting.setEncryptedSetting(key, value)
+                )
             }
         },
         storeSetting(key: keyof ISettings, value: string | boolean | unknown[]) {
             this.settings[key] = value as never
         },
         async saveSetting(key: keyof ISettings, value: string) {
-            await services.setting.setSetting(key, value)
+            await useNotificationStore().trackSave(() => services.setting.setSetting(key, value))
         },
 
         async applySettingsOnLoad(): Promise<void> {

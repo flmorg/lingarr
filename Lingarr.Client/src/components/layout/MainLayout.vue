@@ -48,6 +48,19 @@
                     </transition>
                 </router-view>
             </main>
+            <div
+                class="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm justify-end px-4 sm:px-0"
+                role="status"
+                aria-live="polite">
+                <ToastNotification
+                    v-if="notificationStore.current"
+                    :key="notificationStore.current.id"
+                    :title="notificationStore.current.title"
+                    :message="notificationStore.current.message"
+                    :type="notificationStore.current.type"
+                    :duration="notificationDuration"
+                    @close="notificationStore.dismiss(notificationStore.current.id)" />
+            </div>
         </div>
     </div>
 </template>
@@ -58,8 +71,10 @@ import { useSignalR } from '@/composables/useSignalR'
 import { Hub, IActiveTranslation, ISettings, ITheme, THEMES } from '@/ts'
 import { useSettingStore } from '@/store/setting'
 import { useInstanceStore } from '@/store/instance'
+import { useNotificationStore } from '@/store/notification'
 import useTranslationRequestStore from '@/store/translationRequest'
 
+import ToastNotification from '@/components/common/ToastNotification.vue'
 import AsideNavigation from '@/components/layout/AsideNavigation.vue'
 import DropdownComponent from '@/components/common/DropdownComponent.vue'
 import ThemeIcon from '@/components/icons/ThemeIcon.vue'
@@ -68,6 +83,8 @@ import MenuIcon from '@/components/icons/MenuIcon.vue'
 const settingStore = useSettingStore()
 const instanceStore = useInstanceStore()
 const translationRequestStore = useTranslationRequestStore()
+const notificationStore = useNotificationStore()
+const notificationDuration = 2500
 const signalR = useSignalR()
 const themeDropdown = ref(false)
 const settingHubConnection = ref<Hub>()

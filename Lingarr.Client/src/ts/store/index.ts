@@ -1,5 +1,6 @@
 export * from './auth'
 export * from './instance'
+export * from './notification'
 export * from './onboarding'
 export * from './setting'
 export * from './movie'
