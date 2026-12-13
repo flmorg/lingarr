@@ -50,6 +50,8 @@ public class TranslateControllerContentTests : IDisposable
     private readonly TranslationRequestService _translationRequestService;
     private readonly TranslateController _controller;
     private readonly Func<IProgressService, TranslationRequestService> _createTranslationRequestService;
+    private readonly Func<IProgressService, ContentTranslationService> _createContentTranslationService;
+    private readonly ContentTranslationService _contentTranslationService;
     private readonly ProgressService _progressService;
     private int _movieId;
 
@@ -196,20 +198,32 @@ public class TranslateControllerContentTests : IDisposable
             _context,
             new Mock<IBackgroundJobClient>().Object,
             hubContextMock.Object,
+            progressService,
+            _settingServiceMock.Object,
+            new Mock<ISubtitleService>().Object,
+            new Mock<ITranslationRequestEventService>().Object,
+            new AsyncTranslationJobRegistry(),
+            NullLogger<TranslationRequestService>.Instance);
+        _createContentTranslationService = progressService => new ContentTranslationService(
+            _context,
             _translationServiceFactoryMock.Object,
             _translationServiceInstanceServiceMock.Object,
             progressService,
             _statisticsServiceMock.Object,
             mediaServiceMock.Object,
             _settingServiceMock.Object,
-            new Mock<ISubtitleService>().Object,
             new Mock<ITranslationRequestEventService>().Object,
-            NullLogger<TranslationRequestService>.Instance);
+            _createTranslationRequestService(progressService),
+            new AsyncTranslationJobRegistry(),
+            NullLogger<ContentTranslationService>.Instance);
 
         _translationRequestService = _createTranslationRequestService(_progressServiceMock.Object);
+        _contentTranslationService = _createContentTranslationService(_progressServiceMock.Object);
         _controller = new TranslateController(
             _translationServiceFactoryMock.Object,
             _translationRequestService,
+            _contentTranslationService,
+            new Mock<IProofreadRequestService>().Object,
             _translationServiceInstanceServiceMock.Object,
             new LanguageCodeService(),
             NullLogger<TranslateController>.Instance);
@@ -787,6 +801,8 @@ public class TranslateControllerContentTests : IDisposable
         var controller = new TranslateController(
             _translationServiceFactoryMock.Object,
             _createTranslationRequestService(_progressService),
+            _createContentTranslationService(_progressService),
+            new Mock<IProofreadRequestService>().Object,
             _translationServiceInstanceServiceMock.Object,
             new LanguageCodeService(),
             NullLogger<TranslateController>.Instance);
@@ -814,6 +830,8 @@ public class TranslateControllerContentTests : IDisposable
         var controller = new TranslateController(
             _translationServiceFactoryMock.Object,
             _createTranslationRequestService(_progressService),
+            _createContentTranslationService(_progressService),
+            new Mock<IProofreadRequestService>().Object,
             _translationServiceInstanceServiceMock.Object,
             new LanguageCodeService(),
             NullLogger<TranslateController>.Instance);

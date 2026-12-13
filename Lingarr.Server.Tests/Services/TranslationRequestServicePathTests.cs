@@ -34,14 +34,11 @@ public class TranslationRequestServicePathTests : IDisposable
             _dbContext,
             new Mock<IBackgroundJobClient>().Object,
             new Mock<IHubContext<TranslationRequestsHub>> { DefaultValue = DefaultValue.Mock }.Object,
-            new Mock<ITranslationServiceFactory>().Object,
-            new Mock<ITranslationServiceInstanceService>().Object,
             new Mock<IProgressService>().Object,
-            new Mock<IStatisticsService>().Object,
-            new Mock<IMediaService>().Object,
             new Mock<ISettingService>().Object,
             new Mock<ISubtitleService>().Object,
             new Mock<ITranslationRequestEventService>().Object,
+            new AsyncTranslationJobRegistry(),
             NullLogger<TranslationRequestService>.Instance);
     }
 

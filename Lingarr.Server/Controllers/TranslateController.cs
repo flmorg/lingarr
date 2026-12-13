@@ -18,6 +18,8 @@ public class TranslateController : ControllerBase
 {
     private readonly ITranslationServiceFactory _translationServiceFactory;
     private readonly ITranslationRequestService _translationRequestService;
+    private readonly IContentTranslationService _contentTranslationService;
+    private readonly IProofreadRequestService _proofreadRequestService;
     private readonly ITranslationServiceInstanceService _translationServiceInstanceService;
     private readonly LanguageCodeService _languageCodeService;
     private readonly ILogger<TranslateController> _logger;
@@ -25,12 +27,16 @@ public class TranslateController : ControllerBase
     public TranslateController(
         ITranslationServiceFactory translationServiceFactory,
         ITranslationRequestService translationRequestService,
+        IContentTranslationService contentTranslationService,
+        IProofreadRequestService proofreadRequestService,
         ITranslationServiceInstanceService translationServiceInstanceService,
         LanguageCodeService languageCodeService,
         ILogger<TranslateController> logger)
     {
         _translationServiceFactory = translationServiceFactory;
         _translationRequestService = translationRequestService;
+        _contentTranslationService = contentTranslationService;
+        _proofreadRequestService = proofreadRequestService;
         _translationServiceInstanceService = translationServiceInstanceService;
         _languageCodeService = languageCodeService;
         _logger = logger;
@@ -114,7 +120,7 @@ public class TranslateController : ControllerBase
     {
         try
         {
-            var results = await _translationRequestService.TranslateContentAsync(translateAbleSubtitleContent);
+            var results = await _contentTranslationService.TranslateContentAsync(translateAbleSubtitleContent);
             if (results == null)
             {
                 return Conflict(new { message = "A translation request for this content is already active" });
@@ -134,7 +140,7 @@ public class TranslateController : ControllerBase
     [HttpGet("proofread/status")]
     public async Task<ActionResult<ProofreadStatusResponse>> GetProofreadStatus()
     {
-        return Ok(await _translationRequestService.GetProofreadStatus());
+        return Ok(await _proofreadRequestService.GetProofreadStatus());
     }
 
     /// <summary>
@@ -148,7 +154,7 @@ public class TranslateController : ControllerBase
         [FromBody] ProofreadLineRequest proofreadLineRequest,
         CancellationToken cancellationToken)
     {
-        var result = await _translationRequestService.ProofreadLine(proofreadLineRequest, cancellationToken);
+        var result = await _proofreadRequestService.ProofreadLine(proofreadLineRequest, cancellationToken);
         if (result == null)
         {
             return BadRequest("No configured translation service supports proofreading.");

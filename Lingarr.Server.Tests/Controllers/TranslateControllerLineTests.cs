@@ -103,6 +103,8 @@ public class TranslateControllerLineTests
             Controller = new TranslateController(
                 translationServiceFactoryMock.Object,
                 new Mock<ITranslationRequestService>().Object,
+                new Mock<IContentTranslationService>().Object,
+                new Mock<IProofreadRequestService>().Object,
                 translationServiceInstanceServiceMock.Object,
                 new LanguageCodeService(),
                 NullLogger<TranslateController>.Instance)

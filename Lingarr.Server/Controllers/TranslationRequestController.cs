@@ -15,15 +15,18 @@ namespace Lingarr.Server.Controllers;
 public class TranslationRequestController : ControllerBase
 {
     private readonly ITranslationRequestService _translationRequestService;
+    private readonly IProofreadRequestService _proofreadRequestService;
     private readonly ITranslationQueueService _translationQueueService;
     private readonly IRetranslationService _retranslationService;
 
     public TranslationRequestController(
         ITranslationRequestService translationRequestService,
+        IProofreadRequestService proofreadRequestService,
         ITranslationQueueService translationQueueService,
         IRetranslationService retranslationService)
     {
         _translationRequestService = translationRequestService;
+        _proofreadRequestService = proofreadRequestService;
         _translationQueueService = translationQueueService;
         _retranslationService = retranslationService;
     }
@@ -255,13 +258,13 @@ public class TranslationRequestController : ControllerBase
     public async Task<ActionResult<string>> ProofreadTranslationRequest(
         [FromBody] TranslationRequest proofreadRequest)
     {
-        var status = await _translationRequestService.GetProofreadStatus();
+        var status = await _proofreadRequestService.GetProofreadStatus();
         if (!status.Supported)
         {
             return BadRequest("No configured translation service supports proofreading.");
         }
 
-        var result = await _translationRequestService.ProofreadTranslationRequest(proofreadRequest);
+        var result = await _proofreadRequestService.ProofreadTranslationRequest(proofreadRequest);
         if (result != null)
         {
             return Ok(result);
@@ -289,7 +292,7 @@ public class TranslationRequestController : ControllerBase
 
         try
         {
-            string? result = await _translationRequestService.ApplyProofreadLine(applyRequest);
+            string? result = await _proofreadRequestService.ApplyProofreadLine(applyRequest);
             if (result != null)
             {
                 return Ok(result);

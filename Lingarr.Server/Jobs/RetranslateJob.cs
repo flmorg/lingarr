@@ -29,6 +29,7 @@ public class RetranslateJob
     private readonly ITranslationServiceFactory _translationServiceFactory;
     private readonly ITranslationServiceInstanceService _translationServiceInstanceService;
     private readonly ITranslationRequestService _translationRequestService;
+    private readonly IProofreadRequestService _proofreadRequestService;
     private readonly ITranslationRequestEventService _eventService;
 
     public RetranslateJob(
@@ -41,6 +42,7 @@ public class RetranslateJob
         ITranslationServiceFactory translationServiceFactory,
         ITranslationServiceInstanceService translationServiceInstanceService,
         ITranslationRequestService translationRequestService,
+        IProofreadRequestService proofreadRequestService,
         ITranslationRequestEventService eventService)
     {
         _logger = logger;
@@ -52,6 +54,7 @@ public class RetranslateJob
         _translationServiceFactory = translationServiceFactory;
         _translationServiceInstanceService = translationServiceInstanceService;
         _translationRequestService = translationRequestService;
+        _proofreadRequestService = proofreadRequestService;
         _eventService = eventService;
     }
 
@@ -263,7 +266,7 @@ public class RetranslateJob
 
         try
         {
-            await _translationRequestService.ProofreadTranslationRequest(request);
+            await _proofreadRequestService.ProofreadTranslationRequest(request);
         }
         catch (Exception exception)
         {

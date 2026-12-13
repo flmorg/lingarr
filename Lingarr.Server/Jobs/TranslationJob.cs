@@ -33,6 +33,7 @@ public class TranslationJob
     private readonly ITranslationServiceFactory _translationServiceFactory;
     private readonly ITranslationServiceInstanceService _translationServiceInstanceService;
     private readonly ITranslationRequestService _translationRequestService;
+    private readonly IProofreadRequestService _proofreadRequestService;
     private readonly ITranslationRequestEventService _eventService;
     private readonly ITranslationQueueService _translationQueueService;
     private readonly IRetranslationService _retranslationService;
@@ -48,6 +49,7 @@ public class TranslationJob
         ITranslationServiceFactory translationServiceFactory,
         ITranslationServiceInstanceService translationServiceInstanceService,
         ITranslationRequestService translationRequestService,
+        IProofreadRequestService proofreadRequestService,
         ITranslationRequestEventService eventService,
         ITranslationQueueService translationQueueService,
         IRetranslationService retranslationService)
@@ -62,6 +64,7 @@ public class TranslationJob
         _translationServiceFactory = translationServiceFactory;
         _translationServiceInstanceService = translationServiceInstanceService;
         _translationRequestService = translationRequestService;
+        _proofreadRequestService = proofreadRequestService;
         _eventService = eventService;
         _translationQueueService = translationQueueService;
         _retranslationService = retranslationService;
@@ -418,7 +421,7 @@ public class TranslationJob
 
         try
         {
-            await _translationRequestService.ProofreadTranslationRequest(translationRequest);
+            await _proofreadRequestService.ProofreadTranslationRequest(translationRequest);
         }
         catch (Exception exception)
         {
