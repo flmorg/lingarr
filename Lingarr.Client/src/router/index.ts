@@ -40,6 +40,12 @@ const routes: RouteRecordRaw[] = [
                 name: 'shows'
             },
             {
+                path: '/shows/:id(\\d+)',
+                component: () => import('@/pages/ShowDetailPage.vue'),
+                name: 'show-detail',
+                props: true
+            },
+            {
                 path: '/movies',
                 component: () => import('@/pages/MoviePage.vue'),
                 name: 'movies'

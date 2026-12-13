@@ -77,7 +77,12 @@
                         class="flex w-full items-center gap-2 md:w-auto md:px-4 md:py-2">
                         <CaretButton :is-expanded="expandedShow !== item.id" class="pr-2" />
                         <PosterThumb :images="item.images" route="show" :title="item.title" />
-                        <span>{{ item.title }}</span>
+                        <router-link
+                            :to="{ name: 'show-detail', params: { id: item.id } }"
+                            class="hover:underline"
+                            @click.stop>
+                            {{ item.title }}
+                        </router-link>
                         <ActiveTranslationBadge :show="item" />
                         <CoverageBadges
                             v-if="showStore.coverage[item.id]"
@@ -146,7 +151,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, Ref, computed, onMounted, ComputedRef } from 'vue'
+import { ref, Ref, computed, onMounted, ComputedRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { IFilter, ILanguage, IPagedResult, IShow, MEDIA_TYPE, SETTINGS } from '@/ts'
 import useDebounce from '@/composables/useDebounce'
 import { useInstanceStore } from '@/store/instance'
@@ -169,6 +175,8 @@ import ActiveTranslationBadge from '@/components/common/ActiveTranslationBadge.v
 import CoverageBadges from '@/components/features/show/CoverageBadges.vue'
 import PosterThumb from '@/components/common/PosterThumb.vue'
 
+const route = useRoute()
+const router = useRouter()
 const instanceStore = useInstanceStore()
 const showStore = useShowStore()
 const settingStore = useSettingStore()
@@ -222,7 +230,54 @@ const handleTranslate = async (language: ILanguage) => {
     isSelectMode.value = false
 }
 
+const DEFAULT_FILTER: IFilter = {
+    searchQuery: '',
+    sortBy: 'Title',
+    isAscending: true,
+    pageNumber: 1
+}
+
+const filterFromQuery = (): IFilter => {
+    const page = Number(route.query.page)
+    return {
+        searchQuery:
+            typeof route.query.q === 'string' ? route.query.q : DEFAULT_FILTER.searchQuery,
+        sortBy: typeof route.query.sort === 'string' ? route.query.sort : DEFAULT_FILTER.sortBy,
+        isAscending:
+            route.query.asc === undefined
+                ? DEFAULT_FILTER.isAscending
+                : route.query.asc === 'true',
+        pageNumber: Number.isInteger(page) && page > 0 ? page : DEFAULT_FILTER.pageNumber
+    }
+}
+
+const queryFromFilter = (value: IFilter) => {
+    const query: Record<string, string> = {}
+    if (value.searchQuery !== DEFAULT_FILTER.searchQuery) {
+        query.q = value.searchQuery
+    }
+    if (value.sortBy !== DEFAULT_FILTER.sortBy) {
+        query.sort = value.sortBy
+    }
+    if (value.isAscending !== DEFAULT_FILTER.isAscending) {
+        query.asc = String(value.isAscending)
+    }
+    if (value.pageNumber !== DEFAULT_FILTER.pageNumber) {
+        query.page = String(value.pageNumber)
+    }
+    return query
+}
+
+watch(
+    () => showStore.filter,
+    (value) => {
+        router.replace({ query: queryFromFilter(value) })
+    },
+    { deep: true }
+)
+
 onMounted(async () => {
+    showStore.filter = filterFromQuery()
     await showStore.fetch()
 })
 </script>

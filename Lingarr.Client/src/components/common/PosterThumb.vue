@@ -1,7 +1,7 @@
 <template>
     <div
-        class="flex h-12 w-8 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-accent/40 bg-secondary"
-        :class="sizeClasses">
+        class="flex shrink-0 items-center justify-center overflow-hidden rounded-sm border border-accent/40 bg-secondary"
+        :class="sizeClasses || 'h-12 w-8'">
         <img
             v-if="source"
             :src="source"
