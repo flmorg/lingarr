@@ -803,7 +803,13 @@ public class TranslationRequestService : ITranslationRequestService
 
         if (!string.IsNullOrEmpty(searchQuery))
         {
-            query = query.Where(translationRequest => translationRequest.Title.ToLower().Contains(searchQuery.ToLower()));
+            string escaped = searchQuery.ToLower()
+                .Replace("\\", "\\\\")
+                .Replace("%", "\\%")
+                .Replace("_", "\\_");
+            string pattern = $"%{escaped}%";
+            query = query.Where(translationRequest =>
+                EF.Functions.Like(translationRequest.Title.ToLower(), pattern, "\\"));
         }
     
         query = orderBy switch
@@ -811,15 +817,12 @@ public class TranslationRequestService : ITranslationRequestService
             "Title" => ascending 
                 ? query.OrderBy(m => m.Title) 
                 : query.OrderByDescending(m => m.Title),
-            "CreatedAt" => ascending
-                ? query.OrderByDescending(tr => tr.CreatedAt)
-                : query.OrderBy(tr => tr.CreatedAt),
             "CompletedAt" => ascending
-                ? query.OrderByDescending(tr => tr.CompletedAt)
-                : query.OrderBy(tr => tr.CompletedAt),
+                ? query.OrderBy(tr => tr.CompletedAt)
+                : query.OrderByDescending(tr => tr.CompletedAt),
             _ => ascending
-                ? query.OrderByDescending(tr => tr.CreatedAt)
-                : query.OrderBy(tr => tr.CreatedAt)
+                ? query.OrderBy(tr => tr.CreatedAt)
+                : query.OrderByDescending(tr => tr.CreatedAt)
         };
         
         var totalCount = await query.CountAsync();

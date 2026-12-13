@@ -68,7 +68,7 @@ public class TranslationRequestController : ControllerBase
     public async Task<ActionResult<PagedResult<TranslationRequest>>> GetTranslationRequests(
         string? searchQuery,
         string? orderBy,
-        bool ascending = true,
+        bool ascending = false,
         int pageSize = 20,
         int pageNumber = 1)
     {

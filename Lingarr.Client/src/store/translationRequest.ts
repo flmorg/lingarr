@@ -25,7 +25,7 @@ export const useTranslationRequestStore = defineStore('translateRequest', {
         filter: {
             searchQuery: '',
             sortBy: 'CreatedAt',
-            isAscending: true,
+            isAscending: false,
             pageNumber: 1
         },
         selectedRequests: [] as ITranslationRequest[],
