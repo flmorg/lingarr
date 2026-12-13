@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Lingarr.Core.Configuration;
 using Lingarr.Core.Data;
 using Lingarr.Core.Entities;
 using Lingarr.Core.Enum;
@@ -13,7 +14,6 @@ using Lingarr.Server.Jobs;
 using Lingarr.Server.Models;
 using Lingarr.Server.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -40,6 +40,38 @@ public class AutomatedTranslationJobTests
             Assert.True(result);
             Assert.Single(processor.ProcessedTitles);
             Assert.Equal(movies[^1].Title, processor.ProcessedTitles.Single());
+        }
+        finally
+        {
+            tempDirectory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ProcessMovies_ContinuesFromPersistedIndexInNewJobInstance()
+    {
+        var tempDirectory = Directory.CreateTempSubdirectory();
+        try
+        {
+            await using var context = BuildContext();
+            context.Movies.AddRange(
+                CreateMovie(1, "First", tempDirectory.FullName, TimeSpan.FromHours(80)),
+                CreateMovie(2, "Second", tempDirectory.FullName, TimeSpan.FromHours(80)),
+                CreateMovie(3, "Third", tempDirectory.FullName, TimeSpan.FromHours(80)));
+            await context.SaveChangesAsync();
+            var settingService = new NoOpSettingService();
+            var processor = new RecordingMediaSubtitleProcessor();
+
+            var firstJob = CreateJob(context, processor, settingService);
+            ConfigureJobForMovies(firstJob);
+            await InvokeProcessMoviesAsync(firstJob);
+
+            var secondJob = CreateJob(context, processor, settingService);
+            ConfigureJobForMovies(secondJob);
+            await InvokeProcessMoviesAsync(secondJob);
+
+            Assert.Equal(["First", "Second"], processor.ProcessedTitles);
+            Assert.Equal("2", await settingService.GetSetting(SettingKeys.Automation.MovieProcessingIndex));
         }
         finally
         {
@@ -90,15 +122,15 @@ public class AutomatedTranslationJobTests
 
     private static AutomatedTranslationJob CreateJob(
         LingarrDbContext context,
-        IMediaSubtitleProcessor processor)
+        IMediaSubtitleProcessor processor,
+        ISettingService? settingService = null)
     {
         return new AutomatedTranslationJob(
             context,
             NullLogger<AutomatedTranslationJob>.Instance,
             processor,
             new NoOpScheduleService(),
-            new NoOpSettingService(),
-            new MemoryCache(new MemoryCacheOptions()));
+            settingService ?? new NoOpSettingService());
     }
 
     private static void ConfigureJobForMovies(AutomatedTranslationJob job)
@@ -161,7 +193,10 @@ public class AutomatedTranslationJobTests
             remove { }
         }
 
-        public Task<string?> GetSetting(string key) => Task.FromResult<string?>(null);
+        private readonly Dictionary<string, string> _values = new();
+
+        public Task<string?> GetSetting(string key) =>
+            Task.FromResult(_values.TryGetValue(key, out string? value) ? value : null);
 
         public Task<Dictionary<string, string>> GetSettings(IEnumerable<string> keys)
         {
@@ -169,7 +204,11 @@ public class AutomatedTranslationJobTests
             return Task.FromResult(dictionary);
         }
 
-        public Task<bool> SetSetting(string key, string value) => Task.FromResult(true);
+        public Task<bool> SetSetting(string key, string value)
+        {
+            _values[key] = value;
+            return Task.FromResult(true);
+        }
 
         public Task<bool> SetSettings(Dictionary<string, string> settings) => Task.FromResult(true);
 
