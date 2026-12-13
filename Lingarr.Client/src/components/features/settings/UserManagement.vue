@@ -30,7 +30,7 @@
                     </div>
                     <div v-if="authStore.isCreatingUser">
                         <div
-                            class="bg-accent/10 table-row hover-row grid grid-cols-12">
+                            class="bg-accent/10 data-row hover-row grid grid-cols-12">
                             <div class="col-span-7 flex items-center px-4 py-2 md:col-span-4">
                                 <div class="w-full">
                                     <InputComponent
@@ -99,7 +99,7 @@
                     </div>
                     <!-- Existing Users -->
                     <div v-for="user in authStore.users" :key="user.id">
-                        <div class="table-row hover-row grid grid-cols-12">
+                        <div class="data-row hover-row grid grid-cols-12">
                             <div class="col-span-7 flex items-center px-4 py-2 md:col-span-4">
                                 <div v-if="authStore.editingUserId === user.id" class="w-full">
                                     <InputComponent
@@ -189,11 +189,9 @@
                         </div>
                     </div>
 
-                    <div
-                        if="authStore.users.length === 0 && !authStore.createUser"
-                        class="py-8 text-center text-primary-content/70">
+                    <EmptyState v-if="authStore.users.length === 0 && !authStore.isCreatingUser">
                         No users found
-                    </div>
+                    </EmptyState>
                 </div>
             </div>
         </template>
@@ -201,6 +199,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue'
 import { onMounted } from 'vue'
 import { INPUT_TYPE, INPUT_VALIDATION_TYPE, IUser } from '@/ts'
 import CardComponent from '@/components/common/CardComponent.vue'

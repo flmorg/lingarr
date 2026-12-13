@@ -4,9 +4,9 @@
             <template #content>
                 <div v-if="!overview" class="text-primary-content">Loading...</div>
                 <template v-else>
-                    <div v-if="overview.inProgress.length === 0" class="text-primary-content">
+                    <EmptyState v-if="overview.inProgress.length === 0">
                         Nothing is being translated
-                    </div>
+                    </EmptyState>
                     <div
                         v-for="request in overview.inProgress"
                         :key="request.id"
@@ -33,9 +33,9 @@
 
         <CardComponent title="Recent Failures">
             <template #content>
-                <div v-if="overview && overview.recentFailures.length === 0" class="text-primary-content">
+                <EmptyState v-if="overview && overview.recentFailures.length === 0">
                     No failed requests
-                </div>
+                </EmptyState>
                 <router-link
                     v-for="failure in overview?.recentFailures ?? []"
                     :key="failure.id"
@@ -99,6 +99,7 @@ import { useDebounce } from '@/composables/useDebounce'
 import services from '@/services'
 import { applyRequestProgress } from '@/utils/dashboard'
 import { formatRelativeTime } from '@/utils/date'
+import EmptyState from '@/components/common/EmptyState.vue'
 import CardComponent from '@/components/common/CardComponent.vue'
 import TranslationProgress from '@/components/common/TranslationProgress.vue'
 

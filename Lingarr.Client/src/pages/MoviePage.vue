@@ -70,7 +70,7 @@
             </div>
             <div v-for="item in movies.items" :key="item.id">
                 <div
-                    class="table-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0">
+                    class="data-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0">
                     <div
                         :class="isSelectMode ? 'md:col-span-4' : 'md:col-span-5'"
                         class="flex w-full items-center gap-2 md:w-auto md:px-4 md:py-2">
@@ -164,6 +164,7 @@
                         " />
                 </div>
             </div>
+            <EmptyState v-if="!movies.items.length">No movies match the current filters.</EmptyState>
         </div>
 
         <PaginationComponent
@@ -183,6 +184,7 @@ import { useMovieStore } from '@/store/movie'
 import { useSettingStore } from '@/store/setting'
 import { useInstanceStore } from '@/store/instance'
 import { useTranslateStore } from '@/store/translate'
+import EmptyState from '@/components/common/EmptyState.vue'
 import PaginationComponent from '@/components/common/PaginationComponent.vue'
 import BadgeComponent from '@/components/common/BadgeComponent.vue'
 import SortControls from '@/components/common/SortControls.vue'

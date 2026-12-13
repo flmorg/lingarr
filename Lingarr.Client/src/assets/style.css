@@ -294,7 +294,7 @@
         @apply border-b border-accent text-sm font-semibold;
     }
 
-    .table-row {
+    .data-row {
         @apply border-b border-accent/30 transition-colors;
     }
 

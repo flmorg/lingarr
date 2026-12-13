@@ -9,9 +9,7 @@
         <div v-if="loading" class="flex justify-center py-12">
             <LoaderCircleIcon class="text-primary-content/50 h-8 w-8 animate-spin" />
         </div>
-        <div v-else-if="!show" class="py-12 text-center text-primary-content/50">
-            Show not found.
-        </div>
+        <EmptyState v-else-if="!show">Show not found.</EmptyState>
 
         <div v-else class="grid grid-cols-1 gap-4 p-4">
             <CardComponent :title="show.title">
@@ -79,6 +77,7 @@
 <script setup lang="ts">
 import { onMounted, ref, Ref } from 'vue'
 import { useRouter } from 'vue-router'
+import EmptyState from '@/components/common/EmptyState.vue'
 import services from '@/services'
 import { IShow, IShowCoverage, MEDIA_TYPE } from '@/ts'
 import { useInstanceStore } from '@/store/instance'

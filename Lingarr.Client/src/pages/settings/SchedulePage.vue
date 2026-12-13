@@ -16,7 +16,7 @@
             <div
                 v-for="job in jobs"
                 :key="job.id"
-                class="table-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0">
+                class="data-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0">
                 <div class="flex w-full items-center gap-2 md:col-span-5 md:w-auto md:px-4 md:py-2">
                     <span class="min-w-0 flex-1 md:flex-none">{{ job.id }}</span>
                     <span class="ml-auto flex-none md:hidden">

@@ -70,7 +70,7 @@
             </div>
             <div v-for="item in shows.items" :key="item.id">
                 <div
-                    class="table-row hover-row flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0"
+                    class="data-row hover-row flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0"
                     @click="toggleShow(item)">
                     <div
                         :class="isSelectMode ? 'md:col-span-7' : 'md:col-span-8'"
@@ -139,6 +139,7 @@
                     :seasons="item.seasons"
                     :coverage="showStore.coverage[item.id]?.seasons" />
             </div>
+            <EmptyState v-if="!shows.items.length">No shows match the current filters.</EmptyState>
         </div>
 
         <PaginationComponent
@@ -159,6 +160,7 @@ import { useInstanceStore } from '@/store/instance'
 import { useSettingStore } from '@/store/setting'
 import { useShowStore } from '@/store/show'
 import { useTranslateStore } from '@/store/translate'
+import EmptyState from '@/components/common/EmptyState.vue'
 import PaginationComponent from '@/components/common/PaginationComponent.vue'
 import SearchComponent from '@/components/common/SearchComponent.vue'
 import CaretButton from '@/components/common/CaretButton.vue'

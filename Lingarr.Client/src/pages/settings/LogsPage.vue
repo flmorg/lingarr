@@ -63,10 +63,7 @@
             @scroll="handleScroll"
             class="h-[70vh] overflow-y-auto bg-primary font-mono text-sm text-accent-content">
             <div v-if="filteredLogs.length === 0" class="flex h-full items-center justify-center">
-                <div class="text-center text-primary-content/60">
-                    <div class="mb-2 text-lg">📋</div>
-                    <div>Waiting for logs...</div>
-                </div>
+                <EmptyState>Waiting for logs...</EmptyState>
             </div>
 
             <!-- Log Entries -->
@@ -117,6 +114,7 @@
 import { ref, onMounted, onUnmounted, nextTick, computed, watch } from 'vue'
 import { ILogEntry, IFilterOptions } from '@/ts'
 import services from '@/services'
+import EmptyState from '@/components/common/EmptyState.vue'
 import { formatDate, formatTime } from '@/utils/date'
 
 const logs = ref<ILogEntry[]>([])

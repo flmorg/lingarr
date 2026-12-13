@@ -41,7 +41,7 @@
             <div
                 v-for="item in result.items"
                 :key="rowKey(item)"
-                class="table-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0">
+                class="data-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0">
                 <div class="flex items-center justify-center md:col-span-1 md:px-4 md:py-2">
                     <CheckboxComponent
                         :model-value="selectedKeys.includes(rowKey(item))"
@@ -66,11 +66,9 @@
                     </ButtonComponent>
                 </div>
             </div>
-            <div
-                v-if="!loading && result.items.length === 0"
-                class="py-8 text-center text-primary-content/50">
+            <EmptyState v-if="!loading && result.items.length === 0">
                 Nothing is missing.
-            </div>
+            </EmptyState>
         </div>
 
         <PaginationComponent
@@ -96,6 +94,7 @@ import { useNotificationStore } from '@/store/notification'
 import { useTranslateStore } from '@/store/translate'
 import PaginationComponent from '@/components/common/PaginationComponent.vue'
 import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import BadgeComponent from '@/components/common/BadgeComponent.vue'
 import ActiveTranslationBadge from '@/components/common/ActiveTranslationBadge.vue'

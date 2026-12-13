@@ -202,11 +202,12 @@
                         <div class="col-span-5 px-4 py-2">Target</div>
                         <div class="col-span-2 px-4 py-2">Service</div>
                     </div>
+                    <EmptyState v-if="!visibleLines.length">No lines to show.</EmptyState>
                     <div class="max-h-96 overflow-y-auto">
                         <div
                             v-for="line in visibleLines"
                             :key="line.position"
-                            class="table-row grid grid-cols-1 gap-1 duration-500 last:border-b-0 md:grid-cols-12 md:gap-0"
+                            class="data-row grid grid-cols-1 gap-1 duration-500 last:border-b-0 md:grid-cols-12 md:gap-0"
                             :class="
                                 line.position === latestPosition
                                     ? 'bg-accent/10'
@@ -362,7 +363,7 @@
             </CardComponent>
         </div>
 
-        <div v-else class="text-primary-content/50 py-12 text-center">Not Found</div>
+        <EmptyState v-else>Not Found</EmptyState>
     </div>
 </template>
 
@@ -396,6 +397,7 @@ import TranslationStatus from '@/components/common/TranslationStatus.vue'
 import TranslationProgress from '@/components/common/TranslationProgress.vue'
 import BadgeComponent from '@/components/common/BadgeComponent.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import CardComponent from '@/components/common/CardComponent.vue'
 import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import TextAreaComponent from '@/components/common/TextAreaComponent.vue'

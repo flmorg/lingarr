@@ -84,7 +84,7 @@
             <div
                 v-for="item in translationRequests.items"
                 :key="item.id"
-                class="table-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 xl:grid xl:grid-cols-16 xl:gap-0 xl:py-0">
+                class="data-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 xl:grid xl:grid-cols-16 xl:gap-0 xl:py-0">
                 <div
                     class="flex w-full min-w-0 flex-wrap-reverse items-center gap-2 xl:col-span-4 xl:w-auto xl:flex-nowrap xl:px-4 xl:py-2">
                     <router-link
@@ -216,6 +216,7 @@
                         @change="translationRequestStore.toggleSelect(item)" />
                 </div>
             </div>
+            <EmptyState v-if="!translationRequests.items.length">No translations match the current filters.</EmptyState>
         </div>
         <PaginationComponent
             v-if="translationRequests.totalCount"
@@ -242,6 +243,7 @@ import {
 import useTranslationRequestStore from '@/store/translationRequest'
 import { useSignalR } from '@/composables/useSignalR'
 import useDebounce from '@/composables/useDebounce'
+import EmptyState from '@/components/common/EmptyState.vue'
 import PaginationComponent from '@/components/common/PaginationComponent.vue'
 import SortControls from '@/components/common/SortControls.vue'
 import SearchComponent from '@/components/common/SearchComponent.vue'
