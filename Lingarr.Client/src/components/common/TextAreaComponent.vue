@@ -1,6 +1,6 @@
 ﻿<template>
     <div class="relative">
-        <label v-if="label.length" :for="id" class="mb-1 block text-sm">
+        <label v-if="label.length" :for="id" class="field-label mb-1 block">
             {{ label }}
         </label>
         <div class="relative">

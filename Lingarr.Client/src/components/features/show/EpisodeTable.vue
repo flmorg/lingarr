@@ -1,6 +1,6 @@
 ﻿<template>
     <div class="w-full bg-tertiary text-tertiary-content">
-        <div class="border-primary hidden grid-cols-12 border-b-2 font-bold md:grid">
+        <div class="table-head hidden grid-cols-12 md:grid">
             <div class="col-span-1 px-4 py-2">
                 <span class="hidden lg:block">Episodes</span>
                 <span class="block lg:hidden">#</span>
@@ -14,7 +14,7 @@
         <div
             v-for="episode in episodes"
             :key="episode.id"
-            class="border-accent/20 hover:bg-accent/5 flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3 transition-colors md:grid md:grid-cols-12 md:gap-0 md:border-b-0 md:px-0 md:py-0">
+            class="table-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors md:grid md:grid-cols-12 md:gap-0 md:border-b-0 md:px-0 md:py-0">
             <div class="hidden px-4 py-2 md:col-span-1 md:block">
                 {{ episode.episodeNumber }}
             </div>

@@ -1,7 +1,7 @@
 ﻿<template>
     <div class="group">
         <div
-            class="hover:bg-accent/5 flex items-center gap-2 rounded px-1.5 py-1.5"
+            class="hover-row flex items-center gap-2 rounded px-1.5 py-1.5"
             :style="{ paddingLeft: `${depth * 1.25}rem` }">
             <CaretButton
                 v-if="node.type === NODE_TYPE.OBJECT || node.type === NODE_TYPE.ARRAY"

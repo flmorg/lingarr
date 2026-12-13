@@ -1,5 +1,5 @@
 ﻿<template>
-    <label v-if="label" class="mb-1 block text-sm">
+    <label v-if="label" class="field-label mb-1 block">
         {{ label }}
     </label>
     <div class="flex items-center space-x-3">

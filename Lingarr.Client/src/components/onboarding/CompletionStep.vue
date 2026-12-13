@@ -36,11 +36,11 @@
             </div>
 
             <div v-if="enableAuth === 'true'" class="mt-4 space-y-2 border-t border-accent/40 pt-4">
-                <div class="flex items-center text-xs text-primary-content/60">
+                <div class="help-text flex items-center">
                     <ExclamationIcon class="mr-2 h-4 w-4 text-info" />
                     User account will be created when you complete setup
                 </div>
-                <div class="flex items-center text-xs text-primary-content/60">
+                <div class="help-text flex items-center">
                     <ExclamationIcon class="mr-2 h-4 w-4 text-info" />
                     API key will be generated when you complete setup
                 </div>

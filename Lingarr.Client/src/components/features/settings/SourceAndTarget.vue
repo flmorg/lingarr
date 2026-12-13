@@ -61,7 +61,7 @@
                     class="w-full"
                     :options="languages" />
             </div>
-            <div class="flex flex-col space-y-2">
+            <div class="flex flex-col space-y-4">
                 <ToggleButton v-model="firstTargetOnly">
                     <span class="text-primary-content text-sm font-medium">
                         Only translate to the first target language

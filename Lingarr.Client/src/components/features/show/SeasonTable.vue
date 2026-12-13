@@ -11,7 +11,7 @@
             </ButtonComponent>
         </div>
         <div
-            class="grid grid-cols-12 border-b-2 border-secondary bg-primary font-bold text-secondary-content">
+            class="table-head grid grid-cols-12 bg-primary text-secondary-content">
             <div class="col-span-6 px-4 py-2 md:col-span-3">Season</div>
             <div class="col-span-6 flex justify-between px-4 py-2 md:col-span-8">
                 <span>Episodes</span>
@@ -26,7 +26,7 @@
             class="bg-primary text-sm text-accent-content md:text-base">
             <div
                 class="grid grid-cols-12 transition-colors"
-                :class="{ 'cursor-pointer hover:bg-accent/5': season.episodes.length }"
+                :class="{ 'cursor-pointer hover-row': season.episodes.length }"
                 @click="toggleSeason(season)">
                 <div class="col-span-6 flex select-none items-center px-4 py-2 md:col-span-3">
                     <CaretButton

@@ -61,7 +61,7 @@
         </div>
 
         <div class="w-full px-4">
-            <div class="hidden border-b border-accent font-bold xl:grid xl:grid-cols-16">
+            <div class="table-head hidden xl:grid xl:grid-cols-16">
                 <div class="col-span-4 px-4 py-2">Title</div>
                 <div class="col-span-1 px-4 py-2">Source</div>
                 <div class="col-span-1 px-4 py-2">Target</div>
@@ -84,7 +84,7 @@
             <div
                 v-for="item in translationRequests.items"
                 :key="item.id"
-                class="border-accent hover:bg-accent/5 flex flex-wrap items-center gap-x-3 gap-y-2 border-b py-3 transition-colors xl:grid xl:grid-cols-16 xl:gap-0 xl:py-0">
+                class="table-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 xl:grid xl:grid-cols-16 xl:gap-0 xl:py-0">
                 <div
                     class="flex w-full min-w-0 flex-wrap-reverse items-center gap-2 xl:col-span-4 xl:w-auto xl:flex-nowrap xl:px-4 xl:py-2">
                     <router-link
@@ -132,7 +132,7 @@
                     <TranslationStatus :translation-status="item.status" :job-type="item.jobType" />
                     <span
                         v-if="item.status === TRANSLATION_STATUS.PENDING && item.queuePosition"
-                        class="text-primary-content/70 text-xs">
+                        class="help-text">
                         #{{ item.queuePosition }} in queue
                     </span>
                     <router-link
@@ -155,7 +155,7 @@
                         v-if="item.status === TRANSLATION_STATUS.INPROGRESS"
                         class="flex w-full flex-col gap-1">
                         <TranslationProgress :progress="item.progress ?? 0" />
-                        <span class="text-primary-content/70 text-xs">
+                        <span class="help-text">
                             {{ item.progress ?? 0 }}%
                             <template v-if="item.totalLines">
                                 · {{ item.processedLines ?? 0 }} / {{ item.totalLines }} lines

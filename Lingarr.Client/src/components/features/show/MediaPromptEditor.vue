@@ -5,7 +5,7 @@
             label="Glossary"
             :rows="6"
             placeholder="oppa = oppa&#10;Kim Tae-yang = Kim Tae-yang" />
-        <p class="text-primary-content/50 text-xs">
+        <p class="help-text">
             One entry per line as "source = target". The entries are added to the system prompt, or
             replace {glossary} when the prompt contains it.
         </p>
@@ -14,7 +14,7 @@
             label="Prompt override"
             :rows="6"
             placeholder="Leave empty to use the configured system prompt" />
-        <p class="text-primary-content/50 text-xs">
+        <p class="help-text">
             Replaces the configured system prompt for this title. Placeholders such as
             {sourceLanguage} and {targetLanguage} still apply.
         </p>

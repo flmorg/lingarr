@@ -1,5 +1,5 @@
 <template>
-    <div class="flex flex-col space-y-3">
+    <div class="flex flex-col space-y-4">
         <div
             v-if="manifest.description"
             class="text-secondary-content/80 text-xs"

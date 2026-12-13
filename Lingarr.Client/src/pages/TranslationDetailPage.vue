@@ -196,17 +196,17 @@
                         :class="retranslateFailed ? 'text-danger' : 'text-primary-content/70'">
                         {{ retranslateMessage }}
                     </div>
-                    <div class="border-accent hidden border-b font-bold md:grid md:grid-cols-12">
-                        <div class="col-span-1 px-4 py-2 text-sm">#</div>
-                        <div class="col-span-4 px-4 py-2 text-sm">Source</div>
-                        <div class="col-span-5 px-4 py-2 text-sm">Target</div>
-                        <div class="col-span-2 px-4 py-2 text-sm">Service</div>
+                    <div class="table-head hidden md:grid md:grid-cols-12">
+                        <div class="col-span-1 px-4 py-2">#</div>
+                        <div class="col-span-4 px-4 py-2">Source</div>
+                        <div class="col-span-5 px-4 py-2">Target</div>
+                        <div class="col-span-2 px-4 py-2">Service</div>
                     </div>
                     <div class="max-h-96 overflow-y-auto">
                         <div
                             v-for="line in visibleLines"
                             :key="line.position"
-                            class="border-accent/30 grid grid-cols-1 gap-1 border-b transition-colors duration-500 last:border-b-0 md:grid-cols-12 md:gap-0"
+                            class="table-row grid grid-cols-1 gap-1 duration-500 last:border-b-0 md:grid-cols-12 md:gap-0"
                             :class="
                                 line.position === latestPosition
                                     ? 'bg-accent/10'

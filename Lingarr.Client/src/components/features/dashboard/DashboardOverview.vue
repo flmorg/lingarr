@@ -40,7 +40,7 @@
                     v-for="failure in overview?.recentFailures ?? []"
                     :key="failure.id"
                     :to="{ name: 'translation-detail', params: { id: failure.id } }"
-                    class="block rounded border border-accent/30 p-2 hover:bg-accent/10">
+                    class="block rounded border border-accent/30 p-2 hover-row">
                     <div class="flex items-center justify-between gap-2">
                         <span class="truncate font-medium text-primary-content">
                             {{ failure.title }}

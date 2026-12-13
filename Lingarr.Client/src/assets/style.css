@@ -287,7 +287,7 @@
     }
 
     .help-text {
-        @apply text-xs text-primary-content/60;
+        @apply text-sm text-primary-content/60;
     }
 
     .table-head {

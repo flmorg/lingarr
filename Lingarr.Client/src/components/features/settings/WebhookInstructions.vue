@@ -5,7 +5,7 @@
             media is added.
         </template>
         <template #content>
-            <div class="flex flex-col space-y-2">
+            <div class="flex flex-col space-y-4">
                 <span>
                     Go to
                     <b>Settings → Connect → Connections → +</b>

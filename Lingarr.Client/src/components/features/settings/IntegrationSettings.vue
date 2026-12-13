@@ -2,7 +2,7 @@
     <CardComponent title="Integrations">
         <template #description>Configure the settings for Radarr and Sonarr integrations.</template>
         <template #content>
-            <div class="flex flex-col space-y-2">
+            <div class="flex flex-col space-y-4">
                 <span class="font-semibold">Radarr Settings:</span>
                 <InputComponent
                     v-model="radarrUrl"
@@ -34,7 +34,7 @@
                     </ToggleButton>
                 </div>
             </div>
-            <div class="flex flex-col space-y-2">
+            <div class="flex flex-col space-y-4">
                 <span class="font-semibold">Sonarr Settings:</span>
                 <InputComponent
                     v-model="sonarrUrl"

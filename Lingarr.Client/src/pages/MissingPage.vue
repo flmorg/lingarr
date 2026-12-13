@@ -3,12 +3,12 @@
         <div class="flex flex-wrap items-center justify-between gap-2 bg-tertiary p-4">
             <div class="flex flex-col">
                 <span class="font-bold">Missing subtitles</span>
-                <span class="text-primary-content/50 text-xs">
+                <span class="help-text">
                     Media with a source language subtitle and no target language subtitle
                 </span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <span v-if="result.scannedAt" class="text-primary-content/50 text-xs">
+                <span v-if="result.scannedAt" class="help-text">
                     Scanned {{ new Date(result.scannedAt).toLocaleTimeString() }}
                 </span>
                 <ContextMenu v-if="selectedKeys.length > 0" @select="handleTranslateSelected">
@@ -28,7 +28,7 @@
         </div>
 
         <div class="w-full px-4">
-            <div class="border-accent hidden border-b font-bold md:grid md:grid-cols-12">
+            <div class="table-head hidden md:grid md:grid-cols-12">
                 <div class="col-span-1 flex items-center justify-center px-4 py-2">
                     <CheckboxComponent
                         :model-value="allSelected"
@@ -41,7 +41,7 @@
             <div
                 v-for="item in result.items"
                 :key="rowKey(item)"
-                class="border-accent hover:bg-accent/5 flex flex-wrap items-center gap-x-3 gap-y-2 border-b py-3 transition-colors md:grid md:grid-cols-12 md:gap-0 md:py-0">
+                class="table-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0">
                 <div class="flex items-center justify-center md:col-span-1 md:px-4 md:py-2">
                     <CheckboxComponent
                         :model-value="selectedKeys.includes(rowKey(item))"

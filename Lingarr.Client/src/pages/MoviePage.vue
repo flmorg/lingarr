@@ -53,7 +53,7 @@
         </div>
 
         <div class="w-full px-4">
-            <div class="border-accent hidden border-b font-bold md:grid md:grid-cols-12">
+            <div class="table-head hidden md:grid md:grid-cols-12">
                 <div :class="isSelectMode ? 'col-span-4' : 'col-span-5'" class="px-4 py-2">
                     Title
                 </div>
@@ -70,7 +70,7 @@
             </div>
             <div v-for="item in movies.items" :key="item.id">
                 <div
-                    class="border-accent hover:bg-accent/5 flex flex-wrap items-center gap-x-3 gap-y-2 border-b py-3 transition-colors md:grid md:grid-cols-12 md:gap-0 md:py-0">
+                    class="table-row hover-row flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:grid md:grid-cols-12 md:gap-0 md:py-0">
                     <div
                         :class="isSelectMode ? 'md:col-span-4' : 'md:col-span-5'"
                         class="flex w-full items-center gap-2 md:w-auto md:px-4 md:py-2">

@@ -1,6 +1,6 @@
 ﻿<template>
     <component :is="type === INPUT_TYPE.PASSWORD ? 'form' : 'div'" class="relative">
-        <label v-if="label" :for="id" class="mb-1 block text-sm">
+        <label v-if="label" :for="id" class="field-label mb-1 block">
             {{ label }}
         </label>
         <div v-if="$slots.default" class="mb-1">
