@@ -30,6 +30,7 @@ using Lingarr.Server.Services.Translation;
 using Lingarr.Migrations;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -138,6 +139,13 @@ public static class ServiceCollectionExtensions
         });
         
         builder.Services.AddAuthorization();
+
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
 
         builder.Services.AddRateLimiter(options =>
         {

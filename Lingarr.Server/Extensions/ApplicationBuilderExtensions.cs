@@ -12,6 +12,8 @@ public static class ApplicationBuilderExtensions
 {
     public static async Task Configure(this WebApplication app)
     {
+        app.UseForwardedHeaders();
+
         var basePath = (Environment.GetEnvironmentVariable("BASE_PATH") ?? "").TrimEnd('/');
         if (!string.IsNullOrEmpty(basePath))
         {
