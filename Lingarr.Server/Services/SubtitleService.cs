@@ -92,8 +92,9 @@ public class SubtitleService : ISubtitleService
     {
         var parser = CreateParser(filePath);
 
-        await using var fileStream = File.OpenRead(filePath);
-        return parser.ParseStream(fileStream, Encoding.UTF8);
+        byte[] bytes = await File.ReadAllBytesAsync(filePath);
+        using MemoryStream stream = new MemoryStream(bytes);
+        return parser.ParseStream(stream, SubtitleEncodingDetector.Detect(bytes));
     }
 
     /// <inheritdoc />
@@ -251,8 +252,9 @@ public class SubtitleService : ISubtitleService
         try
         {
             var parser = CreateParser(filePath);
-            using var stream = File.OpenRead(filePath);
-            return ValidateSubtitleStream(stream, Encoding.UTF8, options, parser);
+            byte[] bytes = File.ReadAllBytes(filePath);
+            using MemoryStream stream = new MemoryStream(bytes);
+            return ValidateSubtitleStream(stream, SubtitleEncodingDetector.Detect(bytes), options, parser);
         }
         catch (Exception ex)
         {
