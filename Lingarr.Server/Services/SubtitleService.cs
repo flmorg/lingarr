@@ -305,7 +305,6 @@ public class SubtitleService : ISubtitleService
             }
 
             int expectedPosition = 1;
-            SubtitleItem? previousItem = null;
 
             foreach (SubtitleItem item in subtitles)
             {
@@ -352,17 +351,10 @@ public class SubtitleService : ISubtitleService
                     return Invalid($"cue {item.Position} lasts {durationMs} ms, maximum is {options.MaxDurationSecs * 1000} ms");
                 }
 
-                if (previousItem != null && item.StartTime < previousItem.EndTime)
-                {
-                    return Invalid($"cue {item.Position} overlaps with the previous cue");
-                }
-
                 if (contentLines.Any(line => line.Any(c => char.IsControl(c) && c != '\n' && c != '\r')))
                 {
                     return Invalid($"cue {item.Position} contains invalid control characters");
                 }
-
-                previousItem = item;
             }
 
             return SubtitleValidationResult.Valid();
