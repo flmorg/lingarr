@@ -1,3 +1,4 @@
+using System.Text;
 ﻿using Lingarr.Server.Interfaces.Services.Subtitle;
 using Lingarr.Server.Models.FileSystem;
 
@@ -21,7 +22,7 @@ public class SsaWriter : ISubtitleWriter
         var items = subtitleItems.ToList();
         if (!items.Any()) return;
 
-        await using var writer = new StreamWriter(stream);
+        await using StreamWriter writer = new StreamWriter(stream, new UTF8Encoding(false), -1, leaveOpen: true);
         var format = items[0].SsaFormat;
 
         if (format?.ScriptInfo.Any() == true)

@@ -1,3 +1,4 @@
+using System.Text;
 ﻿using Lingarr.Server.Interfaces.Services.Subtitle;
 using Lingarr.Server.Models.FileSystem;
 
@@ -51,7 +52,7 @@ public class SrtWriter : ISubtitleWriter
                 throw new InvalidOperationException("Stream is not writable.");
             }
 
-            await using TextWriter writer = new StreamWriter(stream);
+            await using TextWriter writer = new StreamWriter(stream, new UTF8Encoding(false), -1, leaveOpen: true);
 
             List<SubtitleItem>
                 items = subtitleItems.ToList(); // avoid multiple enumeration since we're using a for instead of foreach
