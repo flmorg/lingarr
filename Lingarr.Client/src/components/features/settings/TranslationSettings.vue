@@ -66,6 +66,18 @@
                 v-model="retryDelayMultiplier"
                 :validation-type="INPUT_VALIDATION_TYPE.NUMBER"
                 @update:validation="(val) => (isValid.retryDelayMultiplier = val)" />
+
+            <div class="flex flex-col">
+                <span class="field-label">Fix untranslated lines after translation</span>
+                <span class="help-text">
+                    Re-translates lines that still match the source text once the job finishes.
+                </span>
+            </div>
+            <ToggleButton v-model="autoHealUntranslatedLines">
+                <span class="text-sm font-medium text-primary-content">
+                    {{ autoHealUntranslatedLines == 'true' ? 'Enabled' : 'Disabled' }}
+                </span>
+            </ToggleButton>
         </template>
     </CardComponent>
 </template>
@@ -107,6 +119,13 @@ const useBatchTranslation = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.USE_BATCH_TRANSLATION) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.USE_BATCH_TRANSLATION, newValue, true)
+    }
+})
+
+const autoHealUntranslatedLines = computed({
+    get: (): string => settingsStore.getSetting(SETTINGS.AUTO_HEAL_UNTRANSLATED_LINES) as string,
+    set: (newValue: string): void => {
+        settingsStore.updateSetting(SETTINGS.AUTO_HEAL_UNTRANSLATED_LINES, newValue, true)
     }
 })
 

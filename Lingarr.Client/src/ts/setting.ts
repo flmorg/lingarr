@@ -48,6 +48,7 @@ export const SETTINGS = {
     MAX_RETRIES: 'max_retries',
     RETRY_DELAY: 'retry_delay',
     RETRY_DELAY_MULTIPLIER: 'retry_delay_multiplier',
+    AUTO_HEAL_UNTRANSLATED_LINES: 'auto_heal_untranslated_lines',
     AUTH_ENABLED: 'auth_enabled',
     ONBOARDING_COMPLETED: 'onboarding_completed',
     TELEMETRY_ENABLED: 'telemetry_enabled',
@@ -110,6 +111,7 @@ export interface ISettings {
     max_retries: string
     retry_delay: string
     retry_delay_multiplier: string
+    auto_heal_untranslated_lines: string
     auth_enabled: string
     onboarding_completed: string
     telemetry_enabled: string
