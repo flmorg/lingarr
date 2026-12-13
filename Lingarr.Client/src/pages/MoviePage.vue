@@ -79,6 +79,12 @@
                         <ActiveTranslationBadge
                             :media-id="item.id"
                             :media-type="MEDIA_TYPE.MOVIE" />
+                        <ButtonComponent
+                            size="xs"
+                            variant="ghost"
+                            @click="promptMovieId = promptMovieId === item.id ? null : item.id">
+                            {{ item.glossary || item.promptOverride ? 'Prompt *' : 'Prompt' }}
+                        </ButtonComponent>
                         <span v-if="isSelectMode" class="ml-auto md:hidden">
                             <CheckboxComponent
                                 :model-value="
@@ -144,6 +150,19 @@
                             @change="movieStore.toggleSelect(item)" />
                     </div>
                 </div>
+                <div v-if="promptMovieId === item.id" class="border-accent border-b p-4">
+                    <MediaPromptEditor
+                        :media-type="MEDIA_TYPE.MOVIE"
+                        :id="item.id"
+                        :initial-glossary="item.glossary"
+                        :initial-prompt-override="item.promptOverride"
+                        @saved="
+                            (value) => {
+                                item.glossary = value.glossary
+                                item.promptOverride = value.promptOverride
+                            }
+                        " />
+                </div>
             </div>
         </div>
 
@@ -176,6 +195,7 @@ import ThresholdInput from '@/components/common/ThresholdInput.vue'
 import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import ActiveTranslationBadge from '@/components/common/ActiveTranslationBadge.vue'
+import MediaPromptEditor from '@/components/features/show/MediaPromptEditor.vue'
 import PosterThumb from '@/components/common/PosterThumb.vue'
 
 const movieStore = useMovieStore()
@@ -207,6 +227,7 @@ const toggleMovie = useDebounce(async (movie: IMovie) => {
 }, 1000)
 
 const isSelectMode = ref(false)
+const promptMovieId = ref<number | null>(null)
 
 const toggleSelectMode = () => {
     isSelectMode.value = !isSelectMode.value
