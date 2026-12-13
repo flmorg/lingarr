@@ -52,6 +52,7 @@ public class TranslateControllerContentTests : IDisposable
     private readonly Func<IProgressService, TranslationRequestService> _createTranslationRequestService;
     private readonly Func<IProgressService, ContentTranslationService> _createContentTranslationService;
     private readonly ContentTranslationService _contentTranslationService;
+    private readonly AsyncTranslationJobRegistry _asyncTranslationJobRegistry = new();
     private readonly ProgressService _progressService;
     private int _movieId;
 
@@ -202,7 +203,7 @@ public class TranslateControllerContentTests : IDisposable
             _settingServiceMock.Object,
             new Mock<ISubtitleService>().Object,
             new Mock<ITranslationRequestEventService>().Object,
-            new AsyncTranslationJobRegistry(),
+            _asyncTranslationJobRegistry,
             NullLogger<TranslationRequestService>.Instance);
         _createContentTranslationService = progressService => new ContentTranslationService(
             _context,
@@ -214,7 +215,7 @@ public class TranslateControllerContentTests : IDisposable
             _settingServiceMock.Object,
             new Mock<ITranslationRequestEventService>().Object,
             _createTranslationRequestService(progressService),
-            new AsyncTranslationJobRegistry(),
+            _asyncTranslationJobRegistry,
             NullLogger<ContentTranslationService>.Instance);
 
         _translationRequestService = _createTranslationRequestService(_progressServiceMock.Object);

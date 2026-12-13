@@ -5,7 +5,7 @@ namespace Lingarr.Server.Services;
 
 public class AsyncTranslationJobRegistry : IAsyncTranslationJobRegistry
 {
-    private static readonly ConcurrentDictionary<int, CancellationTokenSource> _asyncTranslationJobs = new();
+    private readonly ConcurrentDictionary<int, CancellationTokenSource> _asyncTranslationJobs = new();
 
     public bool TryAdd(int translationRequestId, CancellationTokenSource cancellationTokenSource)
     {
