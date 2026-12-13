@@ -132,6 +132,9 @@ public static class SettingKeys
         public const string ShowSchedule = "show_schedule";
         public const string MovieAgeThreshold = "movie_age_threshold";
         public const string ShowAgeThreshold = "show_age_threshold";
+        public const string MaxFailures = "automation_max_failures";
+        public const string MovieProcessingIndex = "automation_movie_processing_index";
+        public const string ShowProcessingIndex = "automation_show_processing_index";
     }
 
     public static class SubtitleValidation

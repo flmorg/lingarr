@@ -248,6 +248,11 @@ public class MediaSubtitleProcessor : IMediaSubtitleProcessor
             return false;
         }
 
+        if (await HasReachedFailureLimit(selected.Subtitle.Path))
+        {
+            return false;
+        }
+
         foreach (var targetLanguage in languagesToTranslate)
         {
             await _translationRequestService.CreateRequest(new TranslateAbleSubtitle
@@ -267,6 +272,33 @@ public class MediaSubtitleProcessor : IMediaSubtitleProcessor
         }
 
         await UpdateHash();
+        return true;
+    }
+
+    private async Task<bool> HasReachedFailureLimit(string sourceSubtitlePath)
+    {
+        int maxFailures = 3;
+        int.TryParse(await _settingService.GetSetting(SettingKeys.Automation.MaxFailures), out int configured);
+        if (configured > 0)
+        {
+            maxFailures = configured;
+        }
+
+        DateTimeOffset sourceModified = new DateTimeOffset(File.GetLastWriteTimeUtc(sourceSubtitlePath), TimeSpan.Zero);
+        int failures = await _dbContext.TranslationRequests.CountAsync(translationRequest =>
+            translationRequest.MediaId == _media.Id
+            && translationRequest.MediaType == _mediaType
+            && translationRequest.Status == TranslationStatus.Failed
+            && translationRequest.CreatedAt > sourceModified);
+        if (failures < maxFailures)
+        {
+            return false;
+        }
+
+        _logger.LogInformation(
+            "Translation skipped for |Green|{FileName}|/Green| after {Failures} failed requests since the source subtitle changed",
+            _media.FileName,
+            failures);
         return true;
     }
 
