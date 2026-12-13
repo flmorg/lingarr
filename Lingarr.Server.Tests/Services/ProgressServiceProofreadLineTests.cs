@@ -94,6 +94,30 @@ public class ProgressServiceProofreadLineTests : IDisposable
         Assert.Equal(false, ReadSentProofreadChanged());
     }
 
+    [Fact]
+    public async Task EmitProofreadLine_ChangedTarget_StoresFirstPreviousTarget()
+    {
+        await AddLine(false);
+
+        await _progressService.EmitProofreadLine(_translationRequest, 1, "Hello", "Hallo", "openai", fromProofreadJob: true);
+        await _progressService.EmitProofreadLine(_translationRequest, 1, "Hello", "Hoi", "manual", fromProofreadJob: false);
+
+        var line = await _dbContext.TranslationRequestLines.SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("Hallo daar", line.PreviousTarget);
+        Assert.Equal("Hoi", line.Target);
+    }
+
+    [Fact]
+    public async Task EmitProofreadLine_SameTarget_LeavesPreviousTargetEmpty()
+    {
+        await AddLine(false);
+
+        await _progressService.EmitProofreadLine(_translationRequest, 1, "Hello", "Hallo daar", "openai", fromProofreadJob: true);
+
+        var line = await _dbContext.TranslationRequestLines.SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Null(line.PreviousTarget);
+    }
+
     private async Task AddLine(bool proofreadChanged)
     {
         _dbContext.TranslationRequestLines.Add(new TranslationRequestLine

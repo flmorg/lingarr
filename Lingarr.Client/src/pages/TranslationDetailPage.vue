@@ -145,7 +145,33 @@
                                 {{ line.source }}
                             </div>
                             <div class="text-primary-content px-4 py-2 text-sm md:col-span-5">
-                                {{ line.target }}
+                                <template v-if="line.proofreadChanged && line.previousTarget">
+                                    <div>
+                                        <template
+                                            v-for="(part, index) in diffParts(line, DIFF_PART.ADDED)"
+                                            :key="index">
+                                            <mark
+                                                v-if="part.type === DIFF_PART.ADDED"
+                                                class="rounded-sm bg-green-500/30 text-inherit"
+                                                >{{ part.text }}</mark
+                                            >
+                                            <template v-else>{{ part.text }}</template>
+                                        </template>
+                                    </div>
+                                    <div class="text-primary-content/60 mt-1 text-xs">
+                                        <template
+                                            v-for="(part, index) in diffParts(line, DIFF_PART.REMOVED)"
+                                            :key="index">
+                                            <mark
+                                                v-if="part.type === DIFF_PART.REMOVED"
+                                                class="rounded-sm bg-red-500/30 text-inherit line-through"
+                                                >{{ part.text }}</mark
+                                            >
+                                            <template v-else>{{ part.text }}</template>
+                                        </template>
+                                    </div>
+                                </template>
+                                <template v-else>{{ line.target }}</template>
                             </div>
                             <div
                                 class="text-primary-content/70 flex items-center justify-between gap-2 px-4 py-2 text-xs md:col-span-2">
@@ -272,6 +298,7 @@ import {
 import { useSignalR } from '@/composables/useSignalR'
 import { formatDateTime, formatDuration } from '@/utils/date'
 import { buildPhases, buildRuns } from '@/utils/translationRuns'
+import { DIFF_PART, DiffPartType, IDiffPart, diffWords } from '@/utils/wordDiff'
 import services from '@/services'
 import useTranslationRequestStore from '@/store/translationRequest'
 import TranslationStatus from '@/components/common/TranslationStatus.vue'
@@ -325,6 +352,11 @@ const visibleLines = computed(() =>
         ? reversedLines.value.filter((line) => line.proofreadChanged)
         : reversedLines.value
 )
+
+function diffParts(line: ISubtitleLineComparison, side: DiffPartType): IDiffPart[] {
+    const hidden = side === DIFF_PART.ADDED ? DIFF_PART.REMOVED : DIFF_PART.ADDED
+    return diffWords(line.previousTarget ?? '', line.target).filter((part) => part.type !== hidden)
+}
 
 const editable = computed(
     () =>
@@ -424,6 +456,7 @@ const handleLineProofread = (line: ILineProofread) => {
         if (target) {
             target.target = line.target
             target.proofreadChanged = line.proofreadChanged
+            target.previousTarget = line.previousTarget ?? target.previousTarget
             if (line.service) {
                 target.service = line.service
             }

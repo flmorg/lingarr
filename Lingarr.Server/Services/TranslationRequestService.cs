@@ -115,15 +115,21 @@ public class TranslationRequestService : ITranslationRequestService
         var translationRequestLines = await _dbContext.TranslationRequestLines
             .Where(translationRequestLine => translationRequestLine.TranslationRequestId == id)
             .OrderBy(translationRequestLine => translationRequestLine.Position)
+            .ThenBy(translationRequestLine => translationRequestLine.Id)
             .Select(translationRequestLine => new TranslationRequestSubtitleLines
             {
                 Position = translationRequestLine.Position,
                 Source = translationRequestLine.Source,
                 Target = translationRequestLine.Target,
                 Service = translationRequestLine.Service,
-                ProofreadChanged = translationRequestLine.ProofreadChanged
+                ProofreadChanged = translationRequestLine.ProofreadChanged,
+                PreviousTarget = translationRequestLine.PreviousTarget
             })
             .ToListAsync();
+        translationRequestLines = translationRequestLines
+            .GroupBy(translationRequestLine => translationRequestLine.Position)
+            .Select(group => group.Last())
+            .ToList();
         
         return new TranslationRequestDetail
         {

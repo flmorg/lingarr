@@ -95,6 +95,7 @@ export interface ISubtitleLineComparison {
     target: string
     service?: string | null
     proofreadChanged?: boolean
+    previousTarget?: string | null
 }
 
 export interface ILineTranslated {
@@ -112,6 +113,7 @@ export interface ILineProofread {
     target: string
     service?: string | null
     proofreadChanged: boolean
+    previousTarget?: string | null
 }
 
 export interface IProofreadStatus {

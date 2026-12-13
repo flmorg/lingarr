@@ -14,4 +14,5 @@ public class TranslationRequestLine : BaseEntity
     public string? MatchedTarget { get; set; }
     public MatchTier? Tier { get; set; }
     public bool ProofreadChanged { get; set; }
+    public string? PreviousTarget { get; set; }
 }

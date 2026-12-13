@@ -188,6 +188,10 @@ public class ProgressService : IProgressService
         }
         else
         {
+            if (line.Target != target)
+            {
+                line.PreviousTarget ??= line.Target;
+            }
             line.Target = target;
             line.ProofreadChanged = proofreadChanged;
             if (service != null)
@@ -204,7 +208,8 @@ public class ProgressService : IProgressService
             Source = source,
             Target = target,
             Service = service,
-            ProofreadChanged = proofreadChanged
+            ProofreadChanged = proofreadChanged,
+            PreviousTarget = line?.PreviousTarget
         });
     }
 
