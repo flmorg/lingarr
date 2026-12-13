@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.IO;
 using System.Linq;
@@ -80,11 +81,12 @@ public class LanguageCodeServiceTests
     }
 
     [Theory]
-    [InlineData("zh-TW", "Chinese (Traditional, Taiwan)")]
-    [InlineData("zh-CN", "Chinese (Simplified, China)")]
-    public void GetCultureName_WithLegacyChineseCodes_ReturnsCorrectName(string code, string expectedName)
+    [InlineData("zh-TW", "zh-Hant-TW")]
+    [InlineData("zh-CN", "zh-Hans-CN")]
+    public void GetCultureName_WithLegacyChineseCodes_ReturnsCorrectName(string code, string modernCode)
     {
-        var result = _service.GetCultureName(code);
+        string expectedName = new CultureInfo(modernCode).EnglishName;
+        string result = _service.GetCultureName(code);
         Assert.Equal(expectedName, result);
     }
 
