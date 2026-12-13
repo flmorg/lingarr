@@ -141,9 +141,21 @@
                                 Clear selection
                             </ButtonComponent>
                         </div>
-                        <ToggleButton v-model="onlyChangedLines" size="small">
-                            <span class="text-sm">Only changed lines</span>
-                        </ToggleButton>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <ButtonComponent
+                                v-for="option in lineFilterOptions"
+                                :key="option"
+                                :variant="lineFilter === option ? 'primary' : 'ghost'"
+                                size="xs"
+                                @click="lineFilter = option">
+                                {{ option }}
+                            </ButtonComponent>
+                            <input
+                                v-model="lineQuery"
+                                type="text"
+                                placeholder="Search lines..."
+                                class="placeholder-primary/60 outline-hidden border-accent bg-primary text-primary-content block w-48 rounded-md border px-2 py-1 text-sm" />
+                        </div>
                     </div>
                     <div
                         v-if="retranslateMessage"
@@ -339,6 +351,7 @@ import {
 } from '@/ts'
 import { useSignalR } from '@/composables/useSignalR'
 import { formatDateTime, formatDuration } from '@/utils/date'
+import { LINE_FILTER, LineFilter, filterLines } from '@/utils/lineFilter'
 import { isUntranslated } from '@/utils/untranslatedLines'
 import { formatCueTime } from '@/utils/cueTime'
 import { buildPhases, buildRuns } from '@/utils/translationRuns'
@@ -350,7 +363,6 @@ import TranslationProgress from '@/components/common/TranslationProgress.vue'
 import BadgeComponent from '@/components/common/BadgeComponent.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import CardComponent from '@/components/common/CardComponent.vue'
-import ToggleButton from '@/components/common/ToggleButton.vue'
 import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import TextAreaComponent from '@/components/common/TextAreaComponent.vue'
 import LoaderCircleIcon from '@/components/icons/LoaderCircleIcon.vue'
@@ -382,7 +394,6 @@ const hubConnection = ref<Hub>()
 const latestPosition = ref<number>(0)
 const proofreadState = reactive<Record<number, IProofreadLineState>>({})
 
-const onlyChangedLines = ref(false)
 const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | undefined
 
@@ -392,10 +403,12 @@ const phases = computed(() => buildPhases(runs.value))
 
 const reversedLines = computed(() => (detail.value ? [...detail.value.lines].reverse() : []))
 
+const lineFilterOptions = Object.values(LINE_FILTER)
+const lineFilter = ref<LineFilter>(LINE_FILTER.ALL)
+const lineQuery = ref('')
+
 const visibleLines = computed(() =>
-    onlyChangedLines.value
-        ? reversedLines.value.filter((line) => line.proofreadChanged)
-        : reversedLines.value
+    filterLines(reversedLines.value, lineFilter.value, lineQuery.value, selectedPositions)
 )
 
 function diffParts(line: ISubtitleLineComparison, side: DiffPartType): IDiffPart[] {
