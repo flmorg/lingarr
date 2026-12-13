@@ -19,6 +19,10 @@
                 {{ episode.episodeNumber }}
             </div>
             <div class="flex w-full items-center gap-2 md:col-span-5 md:w-auto md:px-4 md:py-2">
+                <CheckboxComponent
+                    v-if="selectable"
+                    :model-value="selectedIds.includes(episode.id)"
+                    @change="emit('toggle', episode.id)" />
                 <span class="text-primary-content/50 md:hidden">{{ episode.episodeNumber }}.</span>
                 <span>{{ episode.title }}</span>
                 <ActiveTranslationBadge :media-id="episode.id" :media-type="MEDIA_TYPE.EPISODE" />
@@ -64,13 +68,22 @@
 import { IEpisode, ISubtitle, MEDIA_TYPE } from '@/ts'
 import BadgeComponent from '@/components/common/BadgeComponent.vue'
 import ContextMenu from '@/components/layout/ContextMenu.vue'
+import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 import ActiveTranslationBadge from '@/components/common/ActiveTranslationBadge.vue'
 import { useShowStore } from '@/store/show'
 
-const props = defineProps<{
-    episodes: IEpisode[]
-    subtitles: ISubtitle[]
+const props = withDefaults(
+    defineProps<{
+        episodes: IEpisode[]
+        subtitles: ISubtitle[]
+        selectable?: boolean
+        selectedIds?: number[]
+    }>(),
+    { selectable: false, selectedIds: () => [] }
+)
+const emit = defineEmits<{
+    (e: 'toggle', id: number): void
 }>()
 const showStore = useShowStore()
 
