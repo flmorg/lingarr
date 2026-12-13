@@ -128,15 +128,11 @@ public class LocalAiServiceTests
     }
 
     [Fact]
-    public async Task TranslateBatchAsync_ShouldRetry_WhenChatApiFallbackReturnsMalformedJson()
+    public async Task TranslateBatchAsync_ShouldRetryStructuredOutput_WhenChatApiReturnsMalformedJson()
     {
         // Arrange
         UseSettings(ChatEndpoint);
-
-        // The chat endpoint tries structured output first and falls back to plain JSON parsing,
-        // so a failing attempt sends two requests before the retry kicks in.
         SetupResponseSequence(
-            ChatResponse(MalformedJson),
             ChatResponse(MalformedJson),
             ChatResponse("{\"translations\":" + ValidJson + "}"));
 
@@ -146,8 +142,26 @@ public class LocalAiServiceTests
         // Assert
         Assert.Equal(2, result.Count);
         Assert.Equal("Mundo", result[2]);
-        VerifyRequestsSent(3);
+        VerifyRequestsSent(2);
         VerifyWarningLogged("returned an unparsable response", Times.Once());
+    }
+
+    [Fact]
+    public async Task TranslateBatchAsync_ShouldRetry_WhenRequestTimesOut()
+    {
+        UseSettings(ChatEndpoint);
+        _httpMessageHandlerMock.Protected()
+            .SetupSequence<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>())
+            .ThrowsAsync(new TaskCanceledException("timeout", new TimeoutException()))
+            .ReturnsAsync(ChatResponse("{\"translations\":" + ValidJson + "}"));
+
+        Dictionary<int, string> result = await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+
+        Assert.Equal("Mundo", result[2]);
+        VerifyRequestsSent(2);
     }
 
     [Fact]

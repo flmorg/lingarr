@@ -333,6 +333,21 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
             {
                 throw;
             }
+            catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException)
+            {
+                if (attempt == _maxRetries)
+                {
+                    _logger.LogError(ex, "Max retries exhausted for batch translation, every request timed out");
+                    throw new TranslationException("Retry limit reached after request timeouts.", ex);
+                }
+
+                _logger.LogWarning(
+                    "{ServiceName} request timed out. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
+                    "LocalAI", delay, attempt, _maxRetries);
+
+                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unexpected error during batch translation attempt {Attempt}", attempt);
@@ -357,18 +372,9 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
             return await TranslateBatchWithJsonParsing(subtitleBatch, cancellationToken);
         }
 
-        // Try structured output first (OpenAI-compatible format)
-        try
-        {
-            return await TranslateBatchWithStructuredOutput(
-                GetBatchReplacements(_model!, JsonSerializer.Serialize(subtitleBatch)),
-                cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Structured output failed, falling back to JSON parsing");
-            return await TranslateBatchWithJsonParsing(subtitleBatch, cancellationToken);
-        }
+        return await TranslateBatchWithStructuredOutput(
+            GetBatchReplacements(_model!, JsonSerializer.Serialize(subtitleBatch)),
+            cancellationToken);
     }
 
     private async Task<Dictionary<int, string>> TranslateBatchWithStructuredOutput(
