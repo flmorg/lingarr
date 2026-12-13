@@ -31,6 +31,7 @@ public class TranslationJob
     private readonly ITranslationServiceInstanceService _translationServiceInstanceService;
     private readonly ITranslationRequestService _translationRequestService;
     private readonly ITranslationRequestEventService _eventService;
+    private readonly ITranslationQueueService _translationQueueService;
 
     public TranslationJob(
         ILogger<TranslationJob> logger,
@@ -43,7 +44,8 @@ public class TranslationJob
         ITranslationServiceFactory translationServiceFactory,
         ITranslationServiceInstanceService translationServiceInstanceService,
         ITranslationRequestService translationRequestService,
-        ITranslationRequestEventService eventService)
+        ITranslationRequestEventService eventService,
+        ITranslationQueueService translationQueueService)
     {
         _logger = logger;
         _settings = settings;
@@ -56,14 +58,21 @@ public class TranslationJob
         _translationServiceInstanceService = translationServiceInstanceService;
         _translationRequestService = translationRequestService;
         _eventService = eventService;
+        _translationQueueService = translationQueueService;
     }
 
     [AutomaticRetry(Attempts = 0)]
-    [Queue("translation")]
+    [TranslationQueue]
     public async Task Execute(
         TranslationRequest translationRequest,
         CancellationToken cancellationToken)
     {
+        if (await _translationQueueService.IsPaused())
+        {
+            await _translationQueueService.Defer(translationRequest);
+            return;
+        }
+
         var jobName = JobContextFilter.GetCurrentJobTypeName();
         var jobId = JobContextFilter.GetCurrentJobId();
 

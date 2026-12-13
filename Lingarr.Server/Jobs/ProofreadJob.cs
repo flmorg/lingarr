@@ -55,7 +55,7 @@ public class ProofreadJob
     }
 
     [AutomaticRetry(Attempts = 0)]
-    [Queue("translation")]
+    [TranslationQueue]
     public async Task Execute(
         TranslationRequest translationRequest,
         CancellationToken cancellationToken)

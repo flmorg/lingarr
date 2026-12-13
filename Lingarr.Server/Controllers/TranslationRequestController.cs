@@ -1,4 +1,5 @@
 ﻿using Lingarr.Core.Entities;
+using Lingarr.Core.Enum;
 using Lingarr.Server.Attributes;
 using Microsoft.AspNetCore.Mvc;
 using Lingarr.Server.Interfaces.Services;
@@ -13,11 +14,14 @@ namespace Lingarr.Server.Controllers;
 public class TranslationRequestController : ControllerBase
 {
     private readonly ITranslationRequestService _translationRequestService;
+    private readonly ITranslationQueueService _translationQueueService;
 
     public TranslationRequestController(
-        ITranslationRequestService translationRequestService)
+        ITranslationRequestService translationRequestService,
+        ITranslationQueueService translationQueueService)
     {
         _translationRequestService = translationRequestService;
+        _translationQueueService = translationQueueService;
     }
 
     /// <summary>
@@ -84,9 +88,10 @@ public class TranslationRequestController : ControllerBase
     /// <response code="500">If there was an error checking for updates</response>
     /// <returns>ActionResult containing the paginated list of translation requests</returns>
     [HttpGet("requests")]
-    public async Task<ActionResult<PagedResult<TranslationRequest>>> GetTranslationRequests(
+    public async Task<ActionResult<PagedResult<TranslationRequestListItem>>> GetTranslationRequests(
         string? searchQuery,
         string? orderBy,
+        [FromQuery] List<TranslationStatus>? status,
         bool ascending = false,
         int pageSize = 20,
         int pageNumber = 1)
@@ -96,9 +101,60 @@ public class TranslationRequestController : ControllerBase
             orderBy,
             ascending,
             pageNumber,
-            pageSize);
+            pageSize,
+            status);
 
         return Ok(value);
+    }
+
+    /// <summary>
+    /// Summarizes the translation queue: counts, throughput, estimated time left and pause state
+    /// </summary>
+    /// <response code="200">Returns the queue summary</response>
+    [HttpGet("queue")]
+    public async Task<ActionResult<TranslationQueueStatus>> GetQueue()
+    {
+        return Ok(await _translationQueueService.GetStatus());
+    }
+
+    /// <summary>
+    /// Pauses the translation queue. Running jobs finish, pending requests wait.
+    /// </summary>
+    /// <response code="200">The queue is paused</response>
+    [HttpPost("queue/pause")]
+    public async Task<ActionResult> PauseQueue()
+    {
+        await _translationQueueService.SetPaused(true);
+        return Ok();
+    }
+
+    /// <summary>
+    /// Resumes the translation queue
+    /// </summary>
+    /// <response code="200">The queue is resumed</response>
+    [HttpPost("queue/resume")]
+    public async Task<ActionResult> ResumeQueue()
+    {
+        await _translationQueueService.SetPaused(false);
+        return Ok();
+    }
+
+    /// <summary>
+    /// Moves a Pending translation request to the priority queue
+    /// </summary>
+    /// <param name="runNextRequest">The pending translation request to move</param>
+    /// <response code="200">Returns a message describing the result</response>
+    /// <response code="404">If the request was not found or is not Pending</response>
+    [HttpPost("run-next")]
+    public async Task<ActionResult<string>> RunNextTranslationRequest([FromBody] TranslationRequest runNextRequest)
+    {
+        var result = await _translationRequestService.RunNextTranslationRequest(runNextRequest);
+        if (result != null)
+        {
+            return Ok(result);
+        }
+
+        return NotFound(result);
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 ﻿using DeepL;
 using Hangfire;
+using Hangfire.Common;
 using Lingarr.Contracts.Exceptions;
 using Lingarr.Contracts.Models;
 using Lingarr.Contracts.Translation;
@@ -232,10 +233,10 @@ public class TranslationRequestService : ITranslationRequestService
             Status = TranslationStatus.Pending
         };
 
-        return await EnqueueRequest(translationRequest);
+        return await EnqueueRequest(translationRequest, translateAbleSubtitle.IsPriority);
     }
 
-    private async Task<int> EnqueueRequest(TranslationRequest translationRequest)
+    private async Task<int> EnqueueRequest(TranslationRequest translationRequest, bool isPriority)
     {
         if (translationRequest.SubtitleToTranslate != null)
         {
@@ -270,7 +271,8 @@ public class TranslationRequestService : ITranslationRequestService
             SubtitleToTranslate = translationRequest.SubtitleToTranslate,
             MediaType = translationRequest.MediaType,
             Status = TranslationStatus.Pending,
-            JobType = TranslationJobType.Translation
+            JobType = TranslationJobType.Translation,
+            IsPriority = isPriority
         };
 
         _dbContext.TranslationRequests.Add(translationRequestCopy);
@@ -427,7 +429,8 @@ public class TranslationRequestService : ITranslationRequestService
             SubtitlePath = selected.Subtitle.Path,
             TargetLanguage = targetLanguage,
             SourceLanguage = selected.SourceLanguage,
-            SubtitleFormat = selected.Subtitle.Format
+            SubtitleFormat = selected.Subtitle.Format,
+            IsPriority = true
         });
     }
 
@@ -453,10 +456,16 @@ public class TranslationRequestService : ITranslationRequestService
         var activeTranslations = await GetActiveTranslations();
         await _hubContext.Clients.Group("TranslationRequests")
             .SendAsync("ActiveTranslations", activeTranslations);
+        await NotifyRequestsChanged();
 
         return activeTranslations;
     }
     
+    private Task NotifyRequestsChanged()
+    {
+        return _hubContext.Clients.Group("TranslationRequests").SendAsync("RequestsChanged");
+    }
+
     /// <inheritdoc />
     public async Task<string?> CancelTranslationRequest(TranslationRequest cancelRequest)
     {
@@ -519,6 +528,7 @@ public class TranslationRequestService : ITranslationRequestService
         await ClearMediaHash(translationRequest);
         _dbContext.TranslationRequests.Remove(translationRequest);
         await _dbContext.SaveChangesAsync();
+        await NotifyRequestsChanged();
         
         return $"Translation request with id {cancelRequest.Id} has been removed";
     }
@@ -534,7 +544,7 @@ public class TranslationRequestService : ITranslationRequestService
         }
 
 
-        var newTranslationRequestId = await EnqueueRequest(translationRequest);
+        var newTranslationRequestId = await EnqueueRequest(translationRequest, true);
         return $"Translation request with id {retryRequest.Id} has been restarted, new job id {newTranslationRequestId}";
     }
 
@@ -567,6 +577,7 @@ public class TranslationRequestService : ITranslationRequestService
         translationRequest.StackTrace = null;
         translationRequest.CompletedAt = null;
         translationRequest.JobType = TranslationJobType.Translation;
+        translationRequest.IsPriority = true;
         await _dbContext.SaveChangesAsync();
         await _eventService.LogEvent(translationRequest.Id, TranslationStatus.Pending, "Resumed");
 
@@ -605,6 +616,34 @@ public class TranslationRequestService : ITranslationRequestService
             proofreadLineRequest.SourceLanguage,
             proofreadLineRequest.TargetLanguage,
             cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> RunNextTranslationRequest(TranslationRequest runNextRequest)
+    {
+        var translationRequest = await _dbContext.TranslationRequests.FirstOrDefaultAsync(
+            candidate => candidate.Id == runNextRequest.Id);
+        if (translationRequest == null || translationRequest.Status != TranslationStatus.Pending)
+        {
+            return null;
+        }
+
+        if (translationRequest.JobId != null)
+        {
+            _backgroundJobClient.Delete(translationRequest.JobId);
+        }
+
+        translationRequest.IsPriority = true;
+        await _dbContext.SaveChangesAsync();
+
+        string jobId = translationRequest.JobType == TranslationJobType.Proofread
+            ? await EnqueueJob<ProofreadJob>(translationRequest, job =>
+                job.Execute(translationRequest, CancellationToken.None))
+            : await EnqueueJob<TranslationJob>(translationRequest, job =>
+                job.Execute(translationRequest, CancellationToken.None));
+        await UpdateActiveCount();
+
+        return $"Translation request with id {runNextRequest.Id} moved to the priority queue, new job id {jobId}";
     }
 
     /// <inheritdoc />
@@ -759,6 +798,7 @@ public class TranslationRequestService : ITranslationRequestService
     {
         try
         {
+            request.QueuedAt = DateTimeOffset.UtcNow;
             var jobId = _backgroundJobClient.Enqueue(job);
             await UpdateTranslationRequest(request, TranslationStatus.Pending, jobId);
             return jobId;
@@ -779,11 +819,16 @@ public class TranslationRequestService : ITranslationRequestService
             .ToListAsync();
 
         var monitoringApi = JobStorage.Current.GetMonitoringApi();
-        var queuedJobIds = monitoringApi.EnqueuedJobs("translation", 0, int.MaxValue)
+        var queuedJobs = new[] { TranslationQueues.Priority, TranslationQueues.Standard }
+            .SelectMany(queue => monitoringApi.EnqueuedJobs(queue, 0, int.MaxValue)
+                .Select(queuedJob => new KeyValuePair<string, Job?>(queuedJob.Key, queuedJob.Value?.Job)))
+            .Concat(monitoringApi.ScheduledJobs(0, int.MaxValue)
+                .Select(scheduledJob => new KeyValuePair<string, Job?>(scheduledJob.Key, scheduledJob.Value?.Job)));
+        var queuedJobIds = queuedJobs
             .Select(queuedJob => new
             {
                 JobId = queuedJob.Key,
-                Request = queuedJob.Value?.Job?.Args?.FirstOrDefault() as TranslationRequest
+                Request = queuedJob.Value?.Args?.FirstOrDefault() as TranslationRequest
             })
             .Where(queuedJob => queuedJob.Request != null)
             .ToLookup(queuedJob => queuedJob.Request!.Id, queuedJob => queuedJob.JobId);
@@ -822,14 +867,20 @@ public class TranslationRequestService : ITranslationRequestService
     }
     
     /// <inheritdoc />
-    public async Task<PagedResult<TranslationRequest>> GetTranslationRequests(
+    public async Task<PagedResult<TranslationRequestListItem>> GetTranslationRequests(
         string? searchQuery,
         string? orderBy,
         bool ascending,
         int pageNumber,
-        int pageSize)
+        int pageSize,
+        IReadOnlyCollection<TranslationStatus>? statuses = null)
     {
         var query = _dbContext.TranslationRequests.AsQueryable();
+
+        if (statuses is { Count: > 0 })
+        {
+            query = query.Where(translationRequest => statuses.Contains(translationRequest.Status));
+        }
 
         if (!string.IsNullOrEmpty(searchQuery))
         {
@@ -861,9 +912,41 @@ public class TranslationRequestService : ITranslationRequestService
             .Take(pageSize)
             .ToListAsync();
 
-        return new PagedResult<TranslationRequest>
+        Dictionary<int, DateTimeOffset> startedAt = await TranslationQueueQueries.GetStartedAt(
+            _dbContext,
+            requests.Select(request => request.Id).ToList());
+        Dictionary<int, int> queuePositions = requests.Any(request => request.Status == TranslationStatus.Pending)
+            ? await TranslationQueueQueries.GetQueuePositions(_dbContext)
+            : [];
+
+        return new PagedResult<TranslationRequestListItem>
         {
-            Items = requests,
+            Items = requests.Select(request => new TranslationRequestListItem
+            {
+                Id = request.Id,
+                JobId = request.JobId,
+                MediaId = request.MediaId,
+                Title = request.Title,
+                SourceLanguage = request.SourceLanguage,
+                TargetLanguage = request.TargetLanguage,
+                SubtitleToTranslate = request.SubtitleToTranslate,
+                TranslatedSubtitle = request.TranslatedSubtitle,
+                MediaType = request.MediaType,
+                Status = request.Status,
+                JobType = request.JobType,
+                Progress = request.Progress,
+                ProcessedLines = request.ProcessedLines,
+                TotalLines = request.TotalLines,
+                CreatedAt = request.CreatedAt,
+                UpdatedAt = request.UpdatedAt,
+                StartedAt = startedAt.TryGetValue(request.Id, out DateTimeOffset started) ? started : null,
+                CompletedAt = request.CompletedAt,
+                ErrorMessage = request.ErrorMessage,
+                ProofreadChangedLines = request.ProofreadChangedLines,
+                ProofreadCheckedLines = request.ProofreadCheckedLines,
+                IsPriority = request.IsPriority,
+                QueuePosition = queuePositions.TryGetValue(request.Id, out int position) ? position : null
+            }).ToList(),
             TotalCount = totalCount,
             PageNumber = pageNumber,
             PageSize = pageSize

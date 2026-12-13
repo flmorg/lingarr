@@ -22,4 +22,6 @@ public class TranslationRequest : BaseEntity
     public int Progress { get; set; }
     public int? ProcessedLines { get; set; }
     public int? TotalLines { get; set; }
+    public bool IsPriority { get; set; }
+    public DateTimeOffset? QueuedAt { get; set; }
 }

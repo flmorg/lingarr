@@ -121,6 +121,7 @@ public static class SettingKeys
         public const string RetryDelayMultiplier = "retry_delay_multiplier";
         public const string NavigateToDetailsOnRequest = "navigate_to_details_on_request";
         public const string LanguageCodeFormat = "language_code_format";
+        public const string TranslationQueuePaused = "translation_queue_paused";
     }
 
     public static class Automation

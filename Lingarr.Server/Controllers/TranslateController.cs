@@ -50,6 +50,7 @@ public class TranslateController : ControllerBase
             return BadRequest(new { message = "SubtitlePath must be a supported subtitle file inside the media folder of the given MediaId and MediaType" });
         }
 
+        translateAbleSubtitle.IsPriority = true;
         var jobId = await _translationRequestService.CreateRequest(translateAbleSubtitle);
         return Ok(new TranslationJobDto
         {

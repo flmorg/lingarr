@@ -66,6 +66,13 @@ public interface ITranslationRequestService
     Task ResumeTranslationRequests();
 
     /// <summary>
+    /// Moves a Pending translation request to the priority queue so it runs before automation requests.
+    /// </summary>
+    /// <param name="runNextRequest">The pending translation request to move</param>
+    /// <returns>A message describing the result, or null when the request is not found or not Pending</returns>
+    Task<string?> RunNextTranslationRequest(TranslationRequest runNextRequest);
+
+    /// <summary>
     /// Retrieves a paginated list of translation requests with optional filtering and sorting.
     /// </summary>
     /// <param name="searchQuery">Optional search term to filter requests by title</param>
@@ -73,15 +80,17 @@ public interface ITranslationRequestService
     /// <param name="ascending">Sort direction</param>
     /// <param name="pageNumber">Page number for pagination (1-based)</param>
     /// <param name="pageSize">Number of items per page</param>
+    /// <param name="statuses">Optional statuses to keep; all statuses when null or empty</param>
     /// <returns>
     /// A PagedResult containing the requested translation requests and pagination information
     /// </returns>
-    Task<PagedResult<TranslationRequest>> GetTranslationRequests(
+    Task<PagedResult<TranslationRequestListItem>> GetTranslationRequests(
         string? searchQuery,
         string? orderBy,
         bool ascending,
         int pageNumber,
-        int pageSize);
+        int pageSize,
+        IReadOnlyCollection<TranslationStatus>? statuses = null);
 
     /// <summary>
     /// Removes an existing translation request and its associated background job.
