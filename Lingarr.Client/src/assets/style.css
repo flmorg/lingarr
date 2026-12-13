@@ -12,6 +12,10 @@
         --tertiary-content: #c0c8d2;
         --accent: #466e8c;
         --accent-content: #c0c8d2;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --danger: #f87171;
+        --info: #60a5fa;
 
         /* Syntax highlighting */
         --syntax-key: #7eb8da;
@@ -30,6 +34,10 @@
     --tertiary-content: #586e75;
     --accent: #268bd2;
     --accent-content: #f5efdc;
+    --success: #2f7d32;
+    --warning: #9a6700;
+    --danger: #c62828;
+    --info: #1565c0;
     --syntax-key: #268bd2;
     --syntax-string: #2aa198;
     --syntax-number: #cb4b16;
@@ -238,7 +246,7 @@
 }
 
 .shell-scroll::-webkit-scrollbar-thumb {
-    background: #242d3c;
+    background: var(--secondary);
 }
 
 .fade-enter-active,
@@ -258,5 +266,65 @@
     select:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
+    }
+}
+
+@layer components {
+    .page-title {
+        @apply text-xl font-semibold text-primary-content;
+    }
+
+    .section-title {
+        @apply text-lg font-semibold text-primary-content;
+    }
+
+    .card-title {
+        @apply text-base font-semibold text-primary-content;
+    }
+
+    .field-label {
+        @apply text-sm font-medium text-primary-content;
+    }
+
+    .help-text {
+        @apply text-xs text-primary-content/60;
+    }
+
+    .table-head {
+        @apply border-b border-accent text-sm font-semibold;
+    }
+
+    .table-row {
+        @apply border-b border-accent/30 transition-colors;
+    }
+
+    .hover-row:hover {
+        background-color: color-mix(in srgb, var(--accent) 8%, transparent);
+    }
+
+    .status-success {
+        @apply border-success/50 bg-success/20 text-success;
+    }
+
+    .status-warning {
+        @apply border-warning/50 bg-warning/20 text-warning;
+    }
+
+    .status-danger {
+        @apply border-danger/50 bg-danger/20 text-danger;
+    }
+
+    .status-info {
+        @apply border-info/50 bg-info/20 text-info;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }

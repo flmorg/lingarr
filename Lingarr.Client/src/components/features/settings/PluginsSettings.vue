@@ -7,7 +7,7 @@
         </template>
         <template #content>
             <div v-if="isLoading" class="text-sm opacity-60">Loading plugins…</div>
-            <div v-else-if="loadError" class="text-sm text-red-500">{{ loadError }}</div>
+            <div v-else-if="loadError" class="text-sm text-danger">{{ loadError }}</div>
             <div v-else-if="plugins.length === 0" class="text-sm opacity-60">
                 No plugins loaded. Add plugin DLLs to the folder set by
                 <CodeSnippet>PLUGINS_PATH</CodeSnippet>

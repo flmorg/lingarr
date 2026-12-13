@@ -80,7 +80,7 @@
                         <div
                             v-if="testResults[service.id]"
                             class="basis-full text-sm"
-                            :class="testResults[service.id].success ? 'text-green-500' : 'text-red-500'"
+                            :class="testResults[service.id].success ? 'text-success' : 'text-danger'"
                             role="status">
                             <template v-if="testResults[service.id].success">
                                 "{{ testResults[service.id].translatedText }}" in
@@ -106,7 +106,7 @@
                         </ButtonComponent>
                     </li>
                 </ol>
-                <p v-if="errorMessage" class="text-sm text-red-500">{{ errorMessage }}</p>
+                <p v-if="errorMessage" class="text-sm text-danger">{{ errorMessage }}</p>
             </div>
 
             <div v-if="configuringService" class="mt-4 space-y-3">
@@ -131,7 +131,7 @@
                     :service-id="configuringService.id"
                     :manifest="configuringManifest"
                     @save="saveNotification?.show()" />
-                <p v-else-if="pluginsLoaded && !configuringManifest" class="text-sm text-red-500">
+                <p v-else-if="pluginsLoaded && !configuringManifest" class="text-sm text-danger">
                     No manifest available for {{ configuringService.provider }}.
                 </p>
             </div>

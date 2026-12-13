@@ -37,7 +37,7 @@
             <div
                 v-if="isConnectionLost"
                 role="status"
-                class="bg-yellow-500 px-4 py-1 text-center text-sm font-medium text-black">
+                class="status-warning border-b px-4 py-1 text-center text-sm font-medium">
                 Live updates paused, reconnecting...
             </div>
             <!-- Main Content -->

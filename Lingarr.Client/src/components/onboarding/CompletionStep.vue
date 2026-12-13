@@ -14,7 +14,7 @@
                         class="rounded px-2 py-1 text-xs font-medium"
                         :class="
                             enableAuth === 'true'
-                                ? 'bg-green-900/30 text-green-400'
+                                ? 'bg-success/20 text-success'
                                 : 'bg-secondary text-primary-content/70'
                         ">
                         {{ enableAuth === 'true' ? 'Enabled' : 'Disabled' }}
@@ -27,7 +27,7 @@
                         class="rounded px-2 py-1 text-xs font-medium"
                         :class="
                             enableTelemetry === 'true'
-                                ? 'bg-green-900/30 text-green-400'
+                                ? 'bg-success/20 text-success'
                                 : 'bg-secondary text-primary-content/70'
                         ">
                         {{ enableTelemetry === 'true' ? 'Enabled' : 'Disabled' }}
@@ -37,11 +37,11 @@
 
             <div v-if="enableAuth === 'true'" class="mt-4 space-y-2 border-t border-accent/40 pt-4">
                 <div class="flex items-center text-xs text-primary-content/60">
-                    <ExclamationIcon class="mr-2 h-4 w-4 text-blue-500" />
+                    <ExclamationIcon class="mr-2 h-4 w-4 text-info" />
                     User account will be created when you complete setup
                 </div>
                 <div class="flex items-center text-xs text-primary-content/60">
-                    <ExclamationIcon class="mr-2 h-4 w-4 text-blue-500" />
+                    <ExclamationIcon class="mr-2 h-4 w-4 text-info" />
                     API key will be generated when you complete setup
                 </div>
             </div>

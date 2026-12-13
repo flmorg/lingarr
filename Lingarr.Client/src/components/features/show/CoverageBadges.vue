@@ -24,6 +24,6 @@ const props = withDefaults(
 
 const badgeClasses = (entry: ILanguageCoverage) =>
     props.total > 0 && entry.covered >= props.total
-        ? 'text-white border-green-200 bg-green-500/50'
+        ? 'status-success'
         : 'text-primary-content border-accent bg-secondary'
 </script>

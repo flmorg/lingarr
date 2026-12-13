@@ -20,7 +20,7 @@
                             <label class="text-sm font-medium text-primary-content/70">API Key</label>
                         </div>
                         <code
-                            class="block break-all rounded bg-secondary p-3 font-mono text-sm text-green-400">
+                            class="block break-all rounded bg-secondary p-3 font-mono text-sm text-success">
                             {{ apiKey }}
                         </code>
                     </div>
@@ -29,13 +29,13 @@
                         <h3 class="mb-3 text-lg font-semibold text-primary-content">How to Use</h3>
                         <p class="mb-3 text-sm text-primary-content/70">
                             Include the API key in your HTTP requests using the
-                            <code class="rounded bg-secondary px-2 py-1 text-green-400">
+                            <code class="rounded bg-secondary px-2 py-1 text-success">
                                 X-Api-Key
                             </code>
                             header:
                         </p>
                         <code
-                            class="block break-all rounded bg-secondary p-3 font-mono text-xs text-green-400">
+                            class="block break-all rounded bg-secondary p-3 font-mono text-xs text-success">
                             curl -H "X-Api-Key: {{ apiKey || 'API-KEY' }}" http://lingarr:9876/api/endpoint
                         </code>
                     </div>

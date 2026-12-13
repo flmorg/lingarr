@@ -36,12 +36,12 @@
                             Export
                         </button>
                         <button
-                            class="bg-warning hover:bg-warning/80 cursor-pointer rounded px-3 py-1 text-sm font-medium text-white transition"
+                            class="status-warning cursor-pointer rounded border px-3 py-1 text-sm font-medium transition hover:bg-warning/30"
                             @click="toggleAutoScroll">
                             {{ autoScroll ? 'Disable Auto-scroll' : 'Enable Auto-scroll' }}
                         </button>
                         <button
-                            class="bg-error hover:bg-error/80 cursor-pointer rounded px-3 py-1 text-sm font-medium text-white transition"
+                            class="status-danger cursor-pointer rounded border px-3 py-1 text-sm font-medium transition hover:bg-danger/30"
                             @click="clearLogs">
                             Clear
                         </button>
@@ -83,7 +83,7 @@
                             {{ log.logLevel.toUpperCase() }}
                         </span>
                     </div>
-                    <div class="col-span-3 min-w-0 break-words px-4 text-blue-300">
+                    <div class="col-span-3 min-w-0 break-words px-4 text-info">
                         {{ log.formattedSource }}
                     </div>
                     <div
@@ -93,7 +93,7 @@
 
                 <div
                     v-if="log.stackTrace"
-                    class="border-secondary/30 bg-error/5 ml-6 border-b py-2 pl-12 pr-4 text-xs">
+                    class="border-secondary/30 bg-danger/5 ml-6 border-b py-2 pl-12 pr-4 text-xs">
                     <pre class="whitespace-pre-wrap">{{ log.stackTrace }}</pre>
                 </div>
             </div>
@@ -196,9 +196,9 @@ const formatLogMessage = (message: string): string => {
 
     // Replace color tags
     let formattedMessage = escapedMessage
-        .replace(/\|Green\|([^|]+)\|\/Green\|/g, '<span class="text-green-500">$1</span>')
-        .replace(/\|Red\|([^|]+)\|\/Red\|/g, '<span class="text-red-500">$1</span>')
-        .replace(/\|Orange\|([^|]+)\|\/Orange\|/g, '<span class="text-orange-500">$1</span>')
+        .replace(/\|Green\|([^|]+)\|\/Green\|/g, '<span class="text-success">$1</span>')
+        .replace(/\|Red\|([^|]+)\|\/Red\|/g, '<span class="text-danger">$1</span>')
+        .replace(/\|Orange\|([^|]+)\|\/Orange\|/g, '<span class="text-warning">$1</span>')
 
     // Highlight environment variables
     formattedMessage = formattedMessage.replace(
@@ -211,9 +211,9 @@ const formatLogMessage = (message: string): string => {
 
 const getLogLevelBadgeClass = (level: string): string => {
     const levelLower = level.toLowerCase()
-    if (levelLower.includes('error')) return 'bg-red-500/20 text-red-500'
-    if (levelLower.includes('warning')) return 'bg-orange-500/20 text-orange-500'
-    if (levelLower.includes('information')) return 'bg-green-500/20 text-green-500'
+    if (levelLower.includes('error')) return 'bg-danger/20 text-danger'
+    if (levelLower.includes('warning')) return 'bg-warning/20 text-warning'
+    if (levelLower.includes('information')) return 'bg-success/20 text-success'
     return 'bg-info/20 text-info'
 }
 

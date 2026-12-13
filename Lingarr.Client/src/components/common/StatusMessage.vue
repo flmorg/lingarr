@@ -36,13 +36,13 @@ const props = withDefaults(
 const borderClass = computed(() => {
     switch (props.type) {
         case 'success':
-            return 'border-green-700/50'
+            return 'border-success/50'
         case 'error':
-            return 'border-red-700/50'
+            return 'border-danger/50'
         case 'warning':
-            return 'border-yellow-700/50'
+            return 'border-warning/50'
         case 'info':
-            return 'border-blue-700/50'
+            return 'border-info/50'
         default:
             return 'border-accent/40/50'
     }
@@ -51,13 +51,13 @@ const borderClass = computed(() => {
 const bgClass = computed(() => {
     switch (props.type) {
         case 'success':
-            return 'bg-green-900/20'
+            return 'bg-success/20'
         case 'error':
-            return 'bg-red-900/20'
+            return 'bg-danger/20'
         case 'warning':
-            return 'bg-yellow-900/20'
+            return 'bg-warning/20'
         case 'info':
-            return 'bg-blue-900/20'
+            return 'bg-info/20'
         default:
             return 'bg-tertiary/20'
     }
@@ -66,13 +66,13 @@ const bgClass = computed(() => {
 const textClass = computed(() => {
     switch (props.type) {
         case 'success':
-            return 'text-green-400'
+            return 'text-success'
         case 'error':
-            return 'text-red-400'
+            return 'text-danger'
         case 'warning':
-            return 'text-yellow-400'
+            return 'text-warning'
         case 'info':
-            return 'text-blue-400'
+            return 'text-info'
         default:
             return 'text-primary-content/70'
     }
@@ -81,13 +81,13 @@ const textClass = computed(() => {
 const iconClass = computed(() => {
     switch (props.type) {
         case 'success':
-            return 'text-green-400'
+            return 'text-success'
         case 'error':
-            return 'text-red-400'
+            return 'text-danger'
         case 'warning':
-            return 'text-yellow-400'
+            return 'text-warning'
         case 'info':
-            return 'text-blue-400'
+            return 'text-info'
         default:
             return 'text-primary-content/70'
     }

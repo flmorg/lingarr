@@ -17,7 +17,7 @@
                 :is-invalid="isInvalid"
                 class="absolute right-3 top-3" />
         </div>
-        <p v-if="missingPlaceholders.length > 0" class="mt-1 text-sm text-red-600">
+        <p v-if="missingPlaceholders.length > 0" class="mt-1 text-sm text-danger">
             Required placeholders missing: {{ missingPlaceholders.join(' and ') }}
         </p>
         <div class="flex flex-wrap gap-3">
@@ -72,8 +72,8 @@ const missingPlaceholders = ref<string[]>([])
 
 const textareaClasses = computed(() => [
     'w-full resize-y rounded-md border bg-transparent px-4 py-2 outline-hidden transition-colors duration-200',
-    { 'border-green-500': isValid.value },
-    { 'border-red-500': isInvalid.value },
+    { 'border-success': isValid.value },
+    { 'border-danger': isInvalid.value },
     { 'border-accent': !isValid.value && !isInvalid.value },
     'pr-10'
 ])

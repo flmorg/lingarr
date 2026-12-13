@@ -14,11 +14,11 @@
                     <div class="shrink-0">
                         <CheckMarkCircleIcon
                             v-if="type === 'success'"
-                            class="h-6 w-6 text-green-400" />
+                            class="h-6 w-6 text-success" />
                         <TimesCircleIcon
                             v-else-if="type === 'error'"
-                            class="h-6 w-6 text-red-400" />
-                        <ExclamationIcon v-else class="h-6 w-6 text-blue-400" />
+                            class="h-6 w-6 text-danger" />
+                        <ExclamationIcon v-else class="h-6 w-6 text-info" />
                     </div>
                     <div class="ml-3 w-0 flex-1 pt-0.5">
                         <p class="text-sm font-medium text-primary-content">
@@ -39,9 +39,9 @@
             <div
                 class="h-1 transition-all duration-300 ease-out"
                 :class="{
-                    'bg-green-500': type === 'success',
-                    'bg-red-500': type === 'error',
-                    'bg-blue-500': type === 'info'
+                    'bg-success': type === 'success',
+                    'bg-danger': type === 'error',
+                    'bg-info': type === 'info'
                 }"
                 :style="{ width: `${progress}%` }"></div>
         </div>

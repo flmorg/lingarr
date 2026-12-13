@@ -12,7 +12,11 @@ export default {
                 tertiary: 'var(--tertiary)',
                 'tertiary-content': 'var(--tertiary-content)',
                 accent: 'var(--accent)',
-                'accent-content': 'var(--accent-content)'
+                'accent-content': 'var(--accent-content)',
+                success: 'var(--success)',
+                warning: 'var(--warning)',
+                danger: 'var(--danger)',
+                info: 'var(--info)'
             },
             keyframes: {
                 loading: {

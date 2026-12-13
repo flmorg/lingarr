@@ -124,15 +124,15 @@
                     </div>
                     <div
                         v-if="detail.errorMessage"
-                        class="rounded-md border border-red-700/50 bg-red-900/20 p-4">
-                        <div class="text-sm text-red-400">{{ detail.errorMessage }}</div>
+                        class="rounded-md border border-danger/50 bg-danger/20 p-4">
+                        <div class="text-sm text-danger">{{ detail.errorMessage }}</div>
                         <details v-if="detail.stackTrace" class="mt-3">
                             <summary
-                                class="cursor-pointer text-sm text-red-400/70 hover:text-red-400">
+                                class="cursor-pointer text-sm text-danger/70 hover:text-danger">
                                 StackTrace
                             </summary>
                             <pre
-                                class="mt-2 rounded bg-black/30 p-3 text-xs break-all whitespace-pre-wrap text-red-300/80"
+                                class="mt-2 rounded bg-black/30 p-3 text-xs break-all whitespace-pre-wrap text-danger/80"
                                 >{{ detail.stackTrace }}</pre>
                         </details>
                     </div>
@@ -193,7 +193,7 @@
                     <div
                         v-if="retranslateMessage"
                         class="mb-2 text-sm"
-                        :class="retranslateFailed ? 'text-red-400' : 'text-primary-content/70'">
+                        :class="retranslateFailed ? 'text-danger' : 'text-primary-content/70'">
                         {{ retranslateMessage }}
                     </div>
                     <div class="border-accent hidden border-b font-bold md:grid md:grid-cols-12">
@@ -239,7 +239,7 @@
                                             :key="index">
                                             <mark
                                                 v-if="part.type === DIFF_PART.ADDED"
-                                                class="rounded-sm bg-green-500/30 text-inherit"
+                                                class="rounded-sm bg-success/30 text-inherit"
                                                 >{{ part.text }}</mark
                                             >
                                             <template v-else>{{ part.text }}</template>
@@ -251,7 +251,7 @@
                                             :key="index">
                                             <mark
                                                 v-if="part.type === DIFF_PART.REMOVED"
-                                                class="rounded-sm bg-red-500/30 text-inherit line-through"
+                                                class="rounded-sm bg-danger/30 text-inherit line-through"
                                                 >{{ part.text }}</mark
                                             >
                                             <template v-else>{{ part.text }}</template>
@@ -351,7 +351,7 @@
                                     </template>
                                     <span
                                         v-else-if="proofreadState[line.position].error"
-                                        class="text-red-400">
+                                        class="text-danger">
                                         {{ proofreadState[line.position].error }}
                                     </span>
                                 </div>

@@ -49,7 +49,7 @@
                             {{ formatRelativeTime(failure.failedAt) }}
                         </span>
                     </div>
-                    <div class="truncate text-xs text-red-500">
+                    <div class="truncate text-xs text-danger">
                         {{ failure.error ?? 'No error message' }}
                     </div>
                 </router-link>
@@ -120,7 +120,7 @@ const reachableClass = (value: boolean | null): string => {
     if (value === null) {
         return 'text-secondary-content/80'
     }
-    return value ? 'text-green-500' : 'text-red-500'
+    return value ? 'text-success' : 'text-danger'
 }
 
 const fetchOverview = async (): Promise<void> => {

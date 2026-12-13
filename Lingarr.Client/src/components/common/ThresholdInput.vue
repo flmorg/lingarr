@@ -12,11 +12,11 @@
         <span role="status" class="flex h-4 w-4 items-center">
             <CheckMarkIcon
                 v-if="status === THRESHOLD_STATUS.SAVED"
-                class="h-4 w-4 text-green-500"
+                class="h-4 w-4 text-success"
                 aria-label="Saved" />
             <TimesCircleIcon
                 v-else-if="status === THRESHOLD_STATUS.ERROR"
-                class="h-4 w-4 text-red-500"
+                class="h-4 w-4 text-danger"
                 aria-label="Save failed" />
         </span>
     </div>

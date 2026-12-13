@@ -76,6 +76,9 @@ watch(
     }
 )
 
+const chartText = computed(() => (key.value, getCssVariable('--primary-content')))
+const chartGrid = computed(() => (key.value, getCssVariable('--accent') + '20'))
+
 const calculateMovingAverage = (data: number[], windowSize: number): number[] => {
     return data.map((_, index) => {
         const start = Math.max(0, index - windowSize + 1)
@@ -122,7 +125,7 @@ const chartData = computed<ChartData<'bar'> | undefined>(() => {
     } as ChartData<'bar'>
 })
 
-const chartOptions: ChartOptions<'bar'> = {
+const chartOptions = computed<ChartOptions<'bar'>>(() => ({
     responsive: true,
     maintainAspectRatio: false,
     layout: {
@@ -134,10 +137,10 @@ const chartOptions: ChartOptions<'bar'> = {
         y: {
             beginAtZero: true,
             grid: {
-                color: '#466e8c20'
+                color: chartGrid.value
             },
             ticks: {
-                color: '#c0c8d2',
+                color: chartText.value,
                 font: {
                     size: 11
                 },
@@ -153,7 +156,7 @@ const chartOptions: ChartOptions<'bar'> = {
                 display: false
             },
             ticks: {
-                color: '#c0c8d2',
+                color: chartText.value,
                 font: {
                     size: 11
                 },
@@ -171,7 +174,7 @@ const chartOptions: ChartOptions<'bar'> = {
         legend: {
             position: 'top' as const,
             labels: {
-                color: '#c0c8d2',
+                color: chartText.value,
                 font: {
                     size: 12
                 },
@@ -185,8 +188,8 @@ const chartOptions: ChartOptions<'bar'> = {
             borderColor: colors.value.card.border,
             borderWidth: 1,
             padding: 12,
-            titleColor: '#c0c8d2',
-            bodyColor: '#c0c8d2',
+            titleColor: chartText.value,
+            bodyColor: chartText.value,
             titleFont: {
                 size: 13
             },
@@ -211,5 +214,5 @@ const chartOptions: ChartOptions<'bar'> = {
         intersect: false,
         mode: 'index'
     }
-}
+}))
 </script>

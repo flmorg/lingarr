@@ -41,9 +41,9 @@
                         class="rounded-full px-2 py-1 text-xs font-medium"
                         :class="[
                             item.status === 'Completed'
-                                ? 'bg-green-500 text-green-100'
+                                ? 'status-success border'
                                 : item.status === 'In Progress'
-                                  ? 'bg-blue-500 text-blue-100'
+                                  ? 'status-info border'
                                   : 'bg-secondary text-primary-content',
                             item.fade ? 'brightness-50' : ''
                         ]">

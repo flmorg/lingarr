@@ -27,8 +27,8 @@
             </div>
         </div>
 
-        <div class="rounded-md border border-yellow-700/50 bg-yellow-900/20 p-4">
-            <p class="text-sm text-yellow-400">
+        <div class="rounded-md border border-warning/50 bg-warning/20 p-4">
+            <p class="text-sm text-warning">
                 Without authentication, anyone with access to your network can use Lingarr. This is
                 only recommended for private, trusted networks.
             </p>

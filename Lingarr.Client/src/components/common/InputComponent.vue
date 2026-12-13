@@ -36,7 +36,7 @@
                 <EyeOffIcon v-else class="h-5 w-5" />
             </button>
         </div>
-        <p v-if="validationType && isInvalid" class="mt-1 text-sm text-red-600" v-html="error" />
+        <p v-if="validationType && isInvalid" class="mt-1 text-sm text-danger" v-html="error" />
     </component>
 </template>
 
@@ -85,8 +85,8 @@ const inputClasses = computed(() => [
         'px-4 py-2': props.size === 'md',
         'px-2 py-0.5 leading-3 text-sm': props.size === 'sm'
     },
-    { 'border-green-500': props.validationType && isValid.value },
-    { 'border-red-500': props.validationType && isInvalid.value },
+    { 'border-success': props.validationType && isValid.value },
+    { 'border-danger': props.validationType && isInvalid.value },
     { 'border-accent': !props.validationType || (!isValid.value && !isInvalid.value) },
     { 'pr-10': props.type === 'password' }
 ])
