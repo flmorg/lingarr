@@ -11,6 +11,8 @@
         </option>
     </select>
     <button
+        title="Toggle sort order"
+        aria-label="Toggle sort order"
         class="ml-auto flex cursor-pointer items-center justify-end space-x-2 md:ml-0 md:justify-center"
         @click="orderBy">
         <span class="md:hidden">Order by</span>

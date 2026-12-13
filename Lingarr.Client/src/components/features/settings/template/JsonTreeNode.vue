@@ -73,6 +73,7 @@
             <button
                 class="text-primary-content hover:text-primary-content/50 ml-auto h-4 w-4 cursor-pointer shrink-0 opacity-0 transition-colors group-hover:opacity-100"
                 title="Remove"
+                aria-label="Remove"
                 @click="$emit('delete')">
                 <TrashIcon class="h-4 w-4" />
             </button>

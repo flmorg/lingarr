@@ -1,6 +1,8 @@
 ﻿<template>
     <div class="flex items-center gap-2">
         <button
+            title="View details"
+            aria-label="View details"
             class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
             @click="router.push({ name: 'translation-detail', params: { id: item.id } })">
             <EyeOnIcon class="h-5 w-5" />
@@ -9,6 +11,8 @@
             <LoaderCircleIcon v-if="loading" class="h-5 w-5 animate-spin" />
             <button
                 v-else-if="inProgress"
+                title="Cancel"
+                aria-label="Cancel"
                 class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
                 @click="executeAction(TRANSLATION_ACTIONS.CANCEL)">
                 <TimesIcon class="h-5 w-5" />
@@ -18,6 +22,7 @@
                     v-if="resumable"
                     :disabled="loading"
                     title="Resume, reuse already-translated lines"
+                    aria-label="Resume"
                     class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
                     @click="executeAction(TRANSLATION_ACTIONS.RESUME)">
                     <StartIcon class="h-5 w-5" />
@@ -26,6 +31,7 @@
                     v-if="proofreadable"
                     :disabled="loading"
                     title="Proofread, compare against the source and correct mistranslations"
+                    aria-label="Proofread"
                     class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
                     @click="executeAction(TRANSLATION_ACTIONS.PROOFREAD)">
                     <SearchIcon class="h-5 w-5" />
@@ -33,12 +39,15 @@
                 <button
                     :disabled="loading"
                     title="Retry, start over"
+                    aria-label="Retry"
                     class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
                     @click="executeAction(TRANSLATION_ACTIONS.RETRY)">
                     <RetryIcon class="h-5 w-5" />
                 </button>
                 <button
                     :disabled="loading"
+                    title="Remove"
+                    aria-label="Remove"
                     class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
                     @click="executeAction(TRANSLATION_ACTIONS.REMOVE)">
                     <TrashIcon class="h-5 w-5" />

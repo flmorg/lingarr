@@ -154,6 +154,7 @@
                                     <button
                                         v-if="editable"
                                         title="Edit this line"
+                                        aria-label="Edit this line"
                                         class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
                                         @click="startEdit(line)">
                                         <PenIcon class="h-4 w-4" />
@@ -162,6 +163,7 @@
                                         v-if="proofreadable"
                                         :disabled="proofreadState[line.position]?.loading"
                                         title="Proofread this line"
+                                        aria-label="Proofread this line"
                                         class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                                         @click="requestProofread(line)">
                                         <LoaderCircleIcon

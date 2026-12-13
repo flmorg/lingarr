@@ -28,6 +28,8 @@
             <button
                 v-if="type === INPUT_TYPE.PASSWORD"
                 type="button"
+                :title="showPassword ? 'Hide password' : 'Show password'"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
                 class="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3"
                 @click="togglePassword">
                 <EyeOnIcon v-if="showPassword" class="h-5 w-5" />
