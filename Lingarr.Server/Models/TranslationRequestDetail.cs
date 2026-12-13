@@ -19,7 +19,10 @@ public class TranslationRequestDetail
     public string? StackTrace { get; set; }
     public int? ProofreadChangedLines { get; set; }
     public int? ProofreadCheckedLines { get; set; }
+    public TranslationJobType? JobType { get; set; }
     public int Progress { get; set; }
+    public int? ProcessedLines { get; set; }
+    public int? TotalLines { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public List<TranslationRequestEventDetail> Events { get; set; } = [];

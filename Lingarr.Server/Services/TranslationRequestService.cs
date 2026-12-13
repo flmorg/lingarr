@@ -110,7 +110,10 @@ public class TranslationRequestService : ITranslationRequestService
             StackTrace = request.StackTrace,
             ProofreadChangedLines = request.ProofreadChangedLines,
             ProofreadCheckedLines = request.ProofreadCheckedLines,
-            Progress = request.Status == TranslationStatus.Completed ? 100 : 0,
+            JobType = request.JobType,
+            Progress = request.Status == TranslationStatus.Completed ? 100 : request.Progress,
+            ProcessedLines = request.ProcessedLines,
+            TotalLines = request.TotalLines,
             CreatedAt = request.CreatedAt,
             UpdatedAt = request.UpdatedAt,
             Events = events.Select(translationRequestEvent => new TranslationRequestEventDetail

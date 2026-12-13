@@ -40,12 +40,19 @@ public class DictionaryProofreaderTests
         FakeCompletionService completion = new(broken, broken, broken,
             new Dictionary<int, string> { [1] = "[ușa]\nNoi ne prefacem." });
 
+        List<int> progress = [];
+
         DictionaryProofreadResult result = await new DictionaryProofreader(_spellChecker, completion)
-            .Proofread(translated, source, "en", "ro", CancellationToken.None);
+            .Proofread(translated, source, "en", "ro", CancellationToken.None, value =>
+            {
+                progress.Add(value);
+                return Task.CompletedTask;
+            });
 
         Assert.Equal(["[ușa]\nNoi ne prefacem."], translated);
         Assert.Empty(result.Remaining);
         Assert.Equal(4, completion.Prompts.Count);
+        Assert.Equal([20, 40, 60, 80], progress);
     }
 
     [Fact]

@@ -122,6 +122,7 @@ public class SubtitleTranslationService
         // file and reuse the result for the rest. SRT/VTT files almost never
         // share timestamps, so this is a no-op there.
         var translationCache = new Dictionary<string, string>();
+        await EmitProgress(translationRequest, 0, totalSubtitles);
 
         for (var index = 0; index < totalSubtitles; index++)
         {
@@ -354,6 +355,7 @@ public class SubtitleTranslationService
 
         var totalBatches = (int)Math.Ceiling((double)subtitles.Count / batchSize);
         var processedSubtitles = 0;
+        await EmitProgress(translationRequest, 0, subtitles.Count);
 
         for (var batchIndex = 0; batchIndex < totalBatches; batchIndex++)
         {
@@ -609,12 +611,12 @@ public class SubtitleTranslationService
     /// <param name="total">The total number of subtitles in the request.</param>
     private async Task EmitProgress(TranslationRequest request, int iteration, int total)
     {
-        var progress = (int)Math.Round((double)iteration * 100 / total);
+        var progress = total == 0 ? 100 : (int)Math.Round((double)iteration * 100 / total);
 
         if (progress != _lastProgression)
         {
             _logger.LogInformation($"Progress: {progress}% (Subtitle {iteration} of {total})");
-            await _progressService!.Emit(request, progress);
+            await _progressService!.Emit(request, progress, iteration, total);
             _lastProgression = progress;
         }
     }

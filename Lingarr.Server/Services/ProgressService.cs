@@ -24,8 +24,24 @@ public class ProgressService : IProgressService
     }
 
     /// <inheritdoc />
-    public async Task Emit(TranslationRequest translationRequest, int progress)
+    public Task Emit(TranslationRequest translationRequest, int progress)
     {
+        return Emit(translationRequest, progress, null, null);
+    }
+
+    /// <inheritdoc />
+    public async Task Emit(TranslationRequest translationRequest, int progress, int? processedLines, int? totalLines)
+    {
+        translationRequest.Progress = progress;
+        translationRequest.ProcessedLines = processedLines;
+        translationRequest.TotalLines = totalLines;
+        await _dbContext.TranslationRequests
+            .Where(request => request.Id == translationRequest.Id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(request => request.Progress, progress)
+                .SetProperty(request => request.ProcessedLines, processedLines)
+                .SetProperty(request => request.TotalLines, totalLines));
+
         await _hubContext.Clients.Group("TranslationRequests").SendAsync("RequestProgress", new
         {
             translationRequest.Id,
@@ -35,8 +51,11 @@ public class ProgressService : IProgressService
             translationRequest.StackTrace,
             translationRequest.ProofreadChangedLines,
             translationRequest.ProofreadCheckedLines,
+            translationRequest.JobType,
             Status = translationRequest.Status.GetDisplayName(),
-            Progress = progress
+            Progress = progress,
+            ProcessedLines = processedLines,
+            TotalLines = totalLines
         });
     }
 

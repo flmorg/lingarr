@@ -45,8 +45,19 @@ public class DictionaryProofreader
         List<string> source,
         string sourceLanguage,
         string targetLanguage,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<int, Task>? reportProgress = null)
     {
+        int step = 0;
+        async Task Report()
+        {
+            step++;
+            if (reportProgress != null)
+            {
+                await reportProgress(step * 100 / (FixRounds + RetranslateAttempts));
+            }
+        }
+
         Dictionary<int, List<string>> flagged = Flag(translated, source, Enumerable.Range(0, translated.Count));
         int flaggedCount = flagged.Count;
         HashSet<int> toRetranslate = flagged
@@ -78,6 +89,7 @@ public class DictionaryProofreader
                 sourceLanguage,
                 targetLanguage,
                 cancellationToken);
+            await Report();
 
             foreach (int index in pending)
             {
@@ -107,6 +119,7 @@ public class DictionaryProofreader
                 sourceLanguage,
                 targetLanguage,
                 cancellationToken);
+            await Report();
 
             foreach (int index in flagged.Keys.ToList())
             {

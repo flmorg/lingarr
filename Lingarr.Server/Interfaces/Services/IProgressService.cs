@@ -14,6 +14,8 @@ public interface IProgressService
     /// <returns>A task that represents the asynchronous operation.</returns>
     Task Emit(TranslationRequest translationRequest, int progress);
 
+    Task Emit(TranslationRequest translationRequest, int progress, int? processedLines, int? totalLines);
+
     /// <summary>
     /// Saves a translated line to the database and broadcasts it via SignalR.
     /// </summary>

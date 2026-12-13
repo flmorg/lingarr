@@ -202,7 +202,7 @@ public class ProofreadJob
             var progress = (int)Math.Round((double)iteration * 100 / total);
             if (progress != lastProgress)
             {
-                await _progressService.Emit(request, progress);
+                await _progressService.Emit(request, progress, iteration, total);
                 lastProgress = progress;
             }
         }
@@ -250,7 +250,8 @@ public class ProofreadJob
             source,
             request.SourceLanguage,
             request.TargetLanguage,
-            cancellationToken);
+            cancellationToken,
+            progress => _progressService.Emit(request, progress));
 
         int revised = 0;
         for (int index = 0; index < paired.Count; index++)
