@@ -122,17 +122,12 @@
                         </span>
                     </div>
                     <div class="flex items-center gap-2 md:col-span-2 md:px-4 md:py-2" @click.stop>
-                        <InputComponent
+                        <ThresholdInput
                             :model-value="item?.translationAgeThreshold"
-                            placeholder="hours"
-                            class="w-14"
-                            size="sm"
-                            :validation-type="INPUT_VALIDATION_TYPE.NUMBER"
-                            :type="INPUT_TYPE.NUMBER"
-                            @update:value="
-                                (value) => {
+                            :save="
+                                async (value) => {
                                     item.translationAgeThreshold = value
-                                    movieStore.updateThreshold(MEDIA_TYPE.MOVIE, item.id, value)
+                                    await movieStore.updateThreshold(MEDIA_TYPE.MOVIE, item.id, value)
                                 }
                             " />
                         <span
@@ -162,7 +157,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, ComputedRef } from 'vue'
-import { IFilter, ILanguage, IMovie, INPUT_TYPE, INPUT_VALIDATION_TYPE, IPagedResult, MEDIA_TYPE, SETTINGS } from '@/ts'
+import { IFilter, ILanguage, IMovie, IPagedResult, MEDIA_TYPE, SETTINGS } from '@/ts'
 import useDebounce from '@/composables/useDebounce'
 import { useMovieStore } from '@/store/movie'
 import { useSettingStore } from '@/store/setting'
@@ -176,7 +171,7 @@ import ContextMenu from '@/components/layout/ContextMenu.vue'
 import ReloadComponent from '@/components/common/ReloadComponent.vue'
 import NoMediaNotification from '@/components/common/NoMediaNotification.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
-import InputComponent from '@/components/common/InputComponent.vue'
+import ThresholdInput from '@/components/common/ThresholdInput.vue'
 import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import ActiveTranslationBadge from '@/components/common/ActiveTranslationBadge.vue'

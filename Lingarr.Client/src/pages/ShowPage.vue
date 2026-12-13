@@ -102,17 +102,12 @@
                         </span>
                     </div>
                     <div class="flex items-center gap-2 md:col-span-3 md:px-4 md:py-2" @click.stop>
-                        <InputComponent
+                        <ThresholdInput
                             :model-value="item.translationAgeThreshold ?? null"
-                            placeholder="hours"
-                            class="w-14"
-                            size="sm"
-                            :validation-type="INPUT_VALIDATION_TYPE.NUMBER"
-                            :type="INPUT_TYPE.NUMBER"
-                            @update:value="
-                                (value) => {
+                            :save="
+                                async (value) => {
                                     item.translationAgeThreshold = value
-                                    showStore.updateThreshold(MEDIA_TYPE.SHOW, item.id, value)
+                                    await showStore.updateThreshold(MEDIA_TYPE.SHOW, item.id, value)
                                 }
                             " />
                         <span
@@ -144,7 +139,7 @@
 
 <script setup lang="ts">
 import { ref, Ref, computed, onMounted, ComputedRef } from 'vue'
-import { IFilter, ILanguage, INPUT_TYPE, INPUT_VALIDATION_TYPE, IPagedResult, IShow, MEDIA_TYPE, SETTINGS } from '@/ts'
+import { IFilter, ILanguage, IPagedResult, IShow, MEDIA_TYPE, SETTINGS } from '@/ts'
 import useDebounce from '@/composables/useDebounce'
 import { useInstanceStore } from '@/store/instance'
 import { useSettingStore } from '@/store/setting'
@@ -158,7 +153,7 @@ import ReloadComponent from '@/components/common/ReloadComponent.vue'
 import NoMediaNotification from '@/components/common/NoMediaNotification.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 import SeasonTable from '@/components/features/show/SeasonTable.vue'
-import InputComponent from '@/components/common/InputComponent.vue'
+import ThresholdInput from '@/components/common/ThresholdInput.vue'
 import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import ContextMenu from '@/components/layout/ContextMenu.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
