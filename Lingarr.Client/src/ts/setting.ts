@@ -173,7 +173,8 @@ export const REQUEST_TEMPLATE_KEYS: Record<string, { key: string; generateKey?: 
 }
 
 export interface IFilterOptions {
-    logLevel: string
+    logLevels: string[]
+    search: string
 }
 
 export interface ILogEntry {

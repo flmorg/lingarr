@@ -4,19 +4,32 @@
             <div class="flex items-center justify-between px-4 py-3">
                 <h1 class="text-xl">System Logs</h1>
                 <div class="flex items-center space-x-3">
-                    <!-- Filters -->
-                    <div class="flex items-center space-x-4">
-                        <select
-                            v-model="filterOptions.logLevel"
-                            class="rounded border border-secondary bg-secondary px-2 py-1 text-sm text-accent-content">
-                            <option value="all">All Levels</option>
-                            <option value="information">Information</option>
-                            <option value="warning">Warning</option>
-                            <option value="error">Error</option>
-                        </select>
+                    <div class="flex items-center space-x-2">
+                        <button
+                            v-for="level in logLevels"
+                            :key="level"
+                            class="cursor-pointer rounded px-2 py-1 text-xs font-medium transition"
+                            :class="
+                                filterOptions.logLevels.includes(level)
+                                    ? 'bg-accent text-white'
+                                    : 'bg-secondary text-accent-content'
+                            "
+                            @click="toggleLevel(level)">
+                            {{ level }}
+                        </button>
+                        <input
+                            v-model="filterOptions.search"
+                            type="text"
+                            placeholder="Search"
+                            class="rounded border border-secondary bg-secondary px-2 py-1 text-sm text-accent-content" />
                     </div>
 
                     <div class="flex space-x-2">
+                        <button
+                            class="hover:bg-accent/80 cursor-pointer rounded bg-accent px-3 py-1 text-sm font-medium text-white transition"
+                            @click="toggleLive">
+                            {{ liveTail ? 'Pause Live Tail' : 'Resume Live Tail' }}
+                        </button>
                         <button
                             class="hover:bg-accent/80 cursor-pointer rounded bg-accent px-3 py-1 text-sm font-medium text-white transition"
                             @click="exportLogs">
@@ -47,6 +60,7 @@
 
         <div
             ref="logContainer"
+            @scroll="handleScroll"
             class="h-[70vh] overflow-y-auto bg-primary font-mono text-sm text-accent-content">
             <div v-if="filteredLogs.length === 0" class="flex h-full items-center justify-center">
                 <div class="text-center text-gray-500">
@@ -108,23 +122,70 @@ import { formatDate, formatTime } from '@/utils/date'
 const logs = ref<ILogEntry[]>([])
 const autoScroll = ref(true)
 const logContainer = ref<HTMLElement | null>(null)
+const logLevels = ['Debug', 'Information', 'Warning', 'Error']
+const liveTail = ref(true)
 const filterOptions = ref<IFilterOptions>({
-    logLevel: 'all'
+    logLevels: [],
+    search: ''
 })
 let eventSource: EventSource | null = null
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 
 const filteredLogs = computed(() => {
+    const search = filterOptions.value.search.trim().toLowerCase()
     return logs.value.filter((log) => {
-        if (filterOptions.value.logLevel !== 'all') {
-            const logLevel = log.logLevel.toLowerCase()
-            if (logLevel !== filterOptions.value.logLevel.toLowerCase()) {
-                return false
-            }
+        if (
+            filterOptions.value.logLevels.length > 0 &&
+            !filterOptions.value.logLevels.some(
+                (level) => level.toLowerCase() === log.logLevel.toLowerCase()
+            )
+        ) {
+            return false
+        }
+        if (search) {
+            const text = `${log.message} ${log.formattedSource} ${log.stackTrace ?? ''}`
+            return text.toLowerCase().includes(search)
         }
         return true
     })
 })
+
+const toggleLevel = (level: string) => {
+    const levels = filterOptions.value.logLevels
+    filterOptions.value.logLevels = levels.includes(level)
+        ? levels.filter((item) => item !== level)
+        : [...levels, level]
+}
+
+const handleScroll = () => {
+    const container = logContainer.value
+    if (!container) {
+        return
+    }
+    autoScroll.value =
+        container.scrollHeight - container.scrollTop - container.clientHeight < 8
+}
+
+const closeLogStream = () => {
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer)
+        reconnectTimer = null
+    }
+    if (eventSource) {
+        eventSource.close()
+        eventSource = null
+    }
+}
+
+const toggleLive = () => {
+    liveTail.value = !liveTail.value
+    if (liveTail.value) {
+        logs.value = []
+        openLogStream()
+    } else {
+        closeLogStream()
+    }
+}
 
 const formatLogMessage = (message: string): string => {
     // Escape HTML text before inserting the trusted highlighting markup.
@@ -259,13 +320,6 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-    if (reconnectTimer) {
-        clearTimeout(reconnectTimer)
-        reconnectTimer = null
-    }
-    if (eventSource) {
-        eventSource.close()
-        eventSource = null
-    }
+    closeLogStream()
 })
 </script>
