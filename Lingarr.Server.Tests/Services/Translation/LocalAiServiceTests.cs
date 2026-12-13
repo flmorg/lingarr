@@ -111,6 +111,25 @@ public class LocalAiServiceTests
     }
 
     [Fact]
+    public async Task TranslateBatchAsync_ShouldRequestOnlyMissingPositions_WhenResponseIsPartial()
+    {
+        UseSettings(ChatEndpoint);
+        Queue<HttpResponseMessage> responses = new([
+            ChatResponse("{\"translations\":[{\"position\":1,\"line\":\"Hola\"},{\"position\":20,\"line\":\"Mundo\"}]}"),
+            ChatResponse("{\"translations\":[{\"position\":2,\"line\":\"Mundo\"}]}")
+        ]);
+        List<string> requestBodies = CaptureRequestBodies(() => responses.Dequeue());
+
+        Dictionary<int, string> result = await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+
+        Assert.Equal("Hola", result[1]);
+        Assert.Equal("Mundo", result[2]);
+        Assert.Equal(2, requestBodies.Count);
+        Assert.DoesNotContain("Hello", requestBodies[1]);
+        Assert.Contains("World", requestBodies[1]);
+    }
+
+    [Fact]
     public async Task TranslateBatchAsync_ShouldThrow_WhenGenerateApiKeepsReturningMalformedJson()
     {
         // Arrange

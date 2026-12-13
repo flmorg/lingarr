@@ -293,11 +293,29 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, retry.Token);
         
         var delay = _retryDelay;
+        Dictionary<int, string> translated = [];
+        List<BatchSubtitleItem> pending = subtitleBatch;
         for (var attempt = 1; attempt <= _maxRetries; attempt++)
         {
             try
             {
-                return ValidateAllPositions(subtitleBatch, await TranslateBatchWithLocalAiApi(subtitleBatch, linked.Token));
+                Dictionary<int, string> result = await TranslateBatchWithLocalAiApi(pending, linked.Token);
+                foreach (BatchSubtitleItem item in pending)
+                {
+                    if (result.TryGetValue(item.Position, out string? line))
+                    {
+                        translated[item.Position] = line;
+                    }
+                }
+
+                pending = subtitleBatch.Where(item => !translated.ContainsKey(item.Position)).ToList();
+                if (pending.Count == 0)
+                {
+                    return translated;
+                }
+
+                throw new TranslationParseException(
+                    $"The response is missing {pending.Count} of {subtitleBatch.Count} subtitle positions");
             }
             catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
             {
