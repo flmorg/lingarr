@@ -1,5 +1,13 @@
 import { AxiosError, AxiosResponse, AxiosStatic } from 'axios'
-import { IMediaService, IIncludeSummary, MediaType } from '@/ts'
+import {
+    IMediaService,
+    IIncludeSummary,
+    IMediaPromptRequest,
+    IMissingSubtitleResult,
+    IShow,
+    IShowCoverage,
+    MediaType
+} from '@/ts'
 
 const service = (http: AxiosStatic, resource = '/api/media'): IMediaService => ({
     movies<T>(
@@ -101,6 +109,54 @@ const service = (http: AxiosStatic, resource = '/api/media'): IMediaService => (
             })
                 .then((response: AxiosResponse<T>) => {
                     resolve(response.data)
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
+    },
+    show(id: number): Promise<IShow> {
+        return new Promise((resolve, reject) => {
+            http.get(`${resource}/shows/${id}`)
+                .then((response: AxiosResponse<IShow>) => {
+                    resolve(response.data)
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
+    },
+    coverage(ids: number[]): Promise<IShowCoverage[]> {
+        return new Promise((resolve, reject) => {
+            http.get(`${resource}/shows/coverage`, { params: { ids }, paramsSerializer: { indexes: null } })
+                .then((response: AxiosResponse<IShowCoverage[]>) => {
+                    resolve(response.data)
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
+    },
+    missing(
+        pageNumber: number,
+        pageSize: number,
+        rescan: boolean
+    ): Promise<IMissingSubtitleResult> {
+        return new Promise((resolve, reject) => {
+            http.get(`${resource}/missing`, { params: { pageNumber, pageSize, rescan } })
+                .then((response: AxiosResponse<IMissingSubtitleResult>) => {
+                    resolve(response.data)
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
+    },
+    setPrompt(request: IMediaPromptRequest): Promise<void> {
+        return new Promise((resolve, reject) => {
+            http.post(`${resource}/prompt`, request)
+                .then(() => {
+                    resolve()
                 })
                 .catch((error: AxiosError) => {
                     reject(error.response)

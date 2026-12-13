@@ -11,6 +11,10 @@ import {
     IUser,
     IUpdateUserRequest,
     IIncludeSummary,
+    IMediaPromptRequest,
+    IMissingSubtitleResult,
+    IShow,
+    IShowCoverage,
     IPluginManifest,
     IPluginOptionsResponse,
     IPluginStatus,
@@ -80,6 +84,14 @@ export interface IMediaService {
     includeAll<T>(mediaType: MediaType, include: boolean): Promise<T>
     includeSummary(mediaType: MediaType): Promise<IIncludeSummary>
     threshold<T>(mediaType: MediaType, id: number, hours: string): Promise<T>
+    show(id: number): Promise<IShow>
+    coverage(ids: number[]): Promise<IShowCoverage[]>
+    missing(
+        pageNumber: number,
+        pageSize: number,
+        rescan: boolean
+    ): Promise<IMissingSubtitleResult>
+    setPrompt(request: IMediaPromptRequest): Promise<void>
 }
 
 export interface ISettingService {

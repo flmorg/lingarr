@@ -18,7 +18,8 @@ export const useShowStore = defineStore('show', {
         },
         selectedShows: [],
         selectAll: false,
-        includeSummary: { included: 0, total: 0 }
+        includeSummary: { included: 0, total: 0 },
+        coverage: {}
     }),
     getters: {
         getFilter: (state: IUseShowStore): IFilter => state.filter,
@@ -40,6 +41,21 @@ export const useShowStore = defineStore('show', {
                 this.filter.isAscending
             )
             await this.fetchIncludeSummary()
+            void this.fetchCoverage()
+        },
+        async fetchCoverage() {
+            const ids = this.shows.items.map((show) => show.id)
+            if (!ids.length) {
+                return
+            }
+            try {
+                const coverage = await services.media.coverage(ids)
+                for (const entry of coverage) {
+                    this.coverage[entry.showId] = entry
+                }
+            } catch (error) {
+                console.error('Failed to load subtitle coverage:', error)
+            }
         },
         async fetchIncludeSummary() {
             this.includeSummary = await services.media.includeSummary('Show')

@@ -15,6 +15,8 @@ export interface IShow extends IBaseEntity {
     seasons: ISeason[]
     includeInTranslation: boolean
     translationAgeThreshold: string
+    glossary?: string | null
+    promptOverride?: string | null
 }
 
 export interface IMovie extends IBaseEntity {
@@ -27,6 +29,8 @@ export interface IMovie extends IBaseEntity {
     subtitles?: ISubtitle[]
     includeInTranslation: boolean
     translationAgeThreshold: string
+    glossary?: string | null
+    promptOverride?: string | null
 }
 
 export interface ITranslationRequest {
@@ -193,6 +197,48 @@ export interface IPagedResult<T> {
     totalCount: number
     pageNumber: number
     pageSize: number
+}
+
+export interface ILanguageCoverage {
+    language: string
+    covered: number
+}
+
+export interface ISeasonCoverage {
+    seasonId: number
+    totalEpisodes: number
+    languages: ILanguageCoverage[]
+}
+
+export interface IShowCoverage {
+    showId: number
+    totalEpisodes: number
+    languages: ILanguageCoverage[]
+    seasons: ISeasonCoverage[]
+}
+
+export interface IMissingSubtitleItem {
+    mediaId: number
+    mediaType: MediaType
+    title: string
+    sourceLanguage: string
+    missingLanguages: string[]
+}
+
+export interface IMissingSubtitleResult {
+    items: IMissingSubtitleItem[]
+    totalCount: number
+    pageNumber: number
+    pageSize: number
+    truncated: boolean
+    scannedAt: string
+}
+
+export interface IMediaPromptRequest {
+    mediaType: MediaType
+    id: number
+    glossary: string
+    promptOverride: string
 }
 
 export interface IIncludeSummary {

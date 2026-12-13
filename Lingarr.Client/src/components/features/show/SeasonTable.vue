@@ -28,10 +28,16 @@
                     <span v-else>Season {{ season.seasonNumber }}</span>
                 </div>
                 <div class="col-span-6 flex select-none justify-between px-4 py-2 md:col-span-8">
-                    <span>
-                        {{ season.episodes.length }}
-                        episodes
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span>
+                            {{ season.episodes.length }}
+                            episodes
+                        </span>
+                        <CoverageBadges
+                            v-if="getCoverage(season.id)"
+                            :languages="getCoverage(season.id)?.languages"
+                            :total="getCoverage(season.id)?.totalEpisodes ?? 0" />
+                    </div>
                     <span @click.stop>
                         <ToggleButton
                             v-model="season.includeInTranslation"
@@ -57,16 +63,21 @@
 
 <script setup lang="ts">
 import { ref, Ref } from 'vue'
-import { ISeason, ISubtitle, MEDIA_TYPE } from '@/ts'
+import { ISeason, ISeasonCoverage, ISubtitle, MEDIA_TYPE } from '@/ts'
 import EpisodeTable from '@/components/features/show/EpisodeTable.vue'
+import CoverageBadges from '@/components/features/show/CoverageBadges.vue'
 import CaretButton from '@/components/common/CaretButton.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 import services from '@/services'
 import { useShowStore } from '@/store/show'
 
-defineProps<{
+const props = defineProps<{
     seasons: ISeason[]
+    coverage?: ISeasonCoverage[]
 }>()
+
+const getCoverage = (seasonId: number) =>
+    props.coverage?.find((entry) => entry.seasonId === seasonId)
 
 const showStore = useShowStore()
 const subtitles: Ref<ISubtitle[]> = ref([])

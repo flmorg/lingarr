@@ -1,4 +1,4 @@
-import { IFilter, IIncludeSummary, IPagedResult, IShow } from '@/ts'
+import { IFilter, IIncludeSummary, IPagedResult, IShow, IShowCoverage } from '@/ts'
 
 export interface IUseShowStore {
     shows: IPagedResult<IShow>
@@ -6,4 +6,5 @@ export interface IUseShowStore {
     selectedShows: IShow[]
     selectAll: boolean
     includeSummary: IIncludeSummary
+    coverage: Record<number, IShowCoverage>
 }

@@ -79,6 +79,10 @@
                         <PosterThumb :images="item.images" route="show" :title="item.title" />
                         <span>{{ item.title }}</span>
                         <ActiveTranslationBadge :show="item" />
+                        <CoverageBadges
+                            v-if="showStore.coverage[item.id]"
+                            :languages="showStore.coverage[item.id].languages"
+                            :total="showStore.coverage[item.id].totalEpisodes" />
                         <span v-if="isSelectMode" class="ml-auto md:hidden" @click.stop>
                             <CheckboxComponent
                                 :model-value="showStore.selectedShows.some((s) => s.id === item.id)"
@@ -125,7 +129,10 @@
                             @change="showStore.toggleSelect(item)" />
                     </div>
                 </div>
-                <SeasonTable v-if="expandedShow === item.id" :seasons="item.seasons" />
+                <SeasonTable
+                    v-if="expandedShow === item.id"
+                    :seasons="item.seasons"
+                    :coverage="showStore.coverage[item.id]?.seasons" />
             </div>
         </div>
 
@@ -159,6 +166,7 @@ import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import ContextMenu from '@/components/layout/ContextMenu.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import ActiveTranslationBadge from '@/components/common/ActiveTranslationBadge.vue'
+import CoverageBadges from '@/components/features/show/CoverageBadges.vue'
 import PosterThumb from '@/components/common/PosterThumb.vue'
 
 const instanceStore = useInstanceStore()
