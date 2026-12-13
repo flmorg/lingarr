@@ -19,13 +19,14 @@
                     Unknown error occurred while retrieving languages, make sure the api key is set
                     correctly.
                 </p>
-                <button
-                    class="mt-3 cursor-pointer justify-end rounded border border-accent px-3 py-2 transition-colors hover:bg-accent hover:text-white"
+                <ButtonComponent
+                    class="mt-3"
+                    variant="secondary"
                     :disabled="translateStore.isLanguagesLoading"
                     @click="retryLoadLanguages">
                     <span v-if="translateStore.isLanguagesLoading">Loading...</span>
                     <span v-else>Retry</span>
-                </button>
+                </ButtonComponent>
             </div>
         </div>
     </div>
@@ -82,6 +83,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import CodeSnippet from '@/components/common/CodeSnippet.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 import LanguageSelect from '@/components/features/settings/LanguageSelect.vue'

@@ -2,7 +2,7 @@
     <div class="group relative">
         <button
             type="button"
-            class="flex w-full cursor-pointer items-center justify-between rounded-md border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-white"
+            class="flex w-full cursor-pointer items-center justify-between rounded-md border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-accent-content"
             @click="$emit('insert', placeholder)">
             <span>{{ placeholderText }}</span>
             <ArrowUp class="ml-1 h-3.5 w-3.5" />

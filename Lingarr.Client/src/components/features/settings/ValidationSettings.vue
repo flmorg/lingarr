@@ -23,30 +23,30 @@
                     label="The minimum time duration in milliseconds that a subtitle must be displayed:"
                     @update:validation="(val) => (isValid.minDurationMs = val)">
                     <div class="flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            class="cursor-pointer rounded border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-white"
-                            @click="minDurationMs = '100'">
+                        <ButtonComponent
+                            variant="secondary"
+                            size="xs"
+                                                        @click="minDurationMs = '100'">
                             0.2s
-                        </button>
-                        <button
-                            type="button"
-                            class="cursor-pointer rounded border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-white"
-                            @click="minDurationMs = '500'">
+                        </ButtonComponent>
+                        <ButtonComponent
+                            variant="secondary"
+                            size="xs"
+                                                        @click="minDurationMs = '500'">
                             0.5s
-                        </button>
-                        <button
-                            type="button"
-                            class="cursor-pointer rounded border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-white"
-                            @click="minDurationMs = '1000'">
+                        </ButtonComponent>
+                        <ButtonComponent
+                            variant="secondary"
+                            size="xs"
+                                                        @click="minDurationMs = '1000'">
                             1s
-                        </button>
-                        <button
-                            type="button"
-                            class="cursor-pointer rounded border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-white"
-                            @click="minDurationMs = '1500'">
+                        </ButtonComponent>
+                        <ButtonComponent
+                            variant="secondary"
+                            size="xs"
+                                                        @click="minDurationMs = '1500'">
                             1.5s
-                        </button>
+                        </ButtonComponent>
                     </div>
                 </InputComponent>
 
@@ -78,30 +78,30 @@
                     label="The maximum size of a subtitle file in bytes:"
                     @update:validation="(val) => (isValid.maxFileSizeBytes = val)">
                     <div class="flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            class="cursor-pointer rounded border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-white"
-                            @click="maxFileSizeBytes = (512 * 1024).toString()">
+                        <ButtonComponent
+                            variant="secondary"
+                            size="xs"
+                                                        @click="maxFileSizeBytes = (512 * 1024).toString()">
                             0.5 KB
-                        </button>
-                        <button
-                            type="button"
-                            class="cursor-pointer rounded border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-white"
-                            @click="maxFileSizeBytes = (1024 * 1024).toString()">
+                        </ButtonComponent>
+                        <ButtonComponent
+                            variant="secondary"
+                            size="xs"
+                                                        @click="maxFileSizeBytes = (1024 * 1024).toString()">
                             1 MB
-                        </button>
-                        <button
-                            type="button"
-                            class="cursor-pointer rounded border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-white"
-                            @click="maxFileSizeBytes = (1.5 * 1024 * 1024).toString()">
+                        </ButtonComponent>
+                        <ButtonComponent
+                            variant="secondary"
+                            size="xs"
+                                                        @click="maxFileSizeBytes = (1.5 * 1024 * 1024).toString()">
                             1.5 MB
-                        </button>
-                        <button
-                            type="button"
-                            class="cursor-pointer rounded border border-accent px-2 py-1 text-xs transition-colors hover:bg-accent hover:text-white"
-                            @click="maxFileSizeBytes = (2 * 1024 * 1024).toString()">
+                        </ButtonComponent>
+                        <ButtonComponent
+                            variant="secondary"
+                            size="xs"
+                                                        @click="maxFileSizeBytes = (2 * 1024 * 1024).toString()">
                             2 MB
-                        </button>
+                        </ButtonComponent>
                     </div>
                 </InputComponent>
             </div>
@@ -114,6 +114,7 @@ import { reactive, computed } from 'vue'
 import { INPUT_VALIDATION_TYPE, SETTINGS } from '@/ts'
 import { useSettingStore } from '@/store/setting'
 
+import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import CardComponent from '@/components/common/CardComponent.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 import InputComponent from '@/components/common/InputComponent.vue'
