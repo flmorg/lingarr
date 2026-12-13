@@ -170,7 +170,6 @@ const retentionDays = computed({
                 newValue,
                 true
             )
-            saveNotification.value?.show()
         }
     }
 })
