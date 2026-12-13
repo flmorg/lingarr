@@ -799,9 +799,7 @@ public class TranslationRequestService : ITranslationRequestService
         int pageNumber,
         int pageSize)
     {
-        var query = _dbContext.TranslationRequests
-            .AsSplitQuery()
-            .AsQueryable();
+        var query = _dbContext.TranslationRequests.AsQueryable();
 
         if (!string.IsNullOrEmpty(searchQuery))
         {
