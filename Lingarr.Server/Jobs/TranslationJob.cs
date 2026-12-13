@@ -111,7 +111,8 @@ public class TranslationJob
                 SettingKeys.Translation.MaxBatchSize,
                 SettingKeys.Translation.RemoveLanguageTag,
                 SettingKeys.Translation.UseSubtitleTagging,
-                SettingKeys.Translation.SubtitleTag
+                SettingKeys.Translation.SubtitleTag,
+                SettingKeys.Translation.SubtitleOutputPattern
             ]);
             var instances = await _translationServiceInstanceService.GetInstances();
             var stripSubtitleFormatting = settings[SettingKeys.Translation.StripSubtitleFormatting] == "true";
@@ -284,7 +285,10 @@ public class TranslationJob
                 subtitleTag = settings[SettingKeys.Translation.SubtitleTag];
             }
 
-            await WriteSubtitles(request, translatedSubtitles, stripSubtitleFormatting, subtitleTag, removeLanguageTag);
+            var outputPattern = settings.GetValueOrDefault(SettingKeys.Translation.SubtitleOutputPattern) ?? "";
+
+            await WriteSubtitles(request, translatedSubtitles, stripSubtitleFormatting, subtitleTag, removeLanguageTag,
+                outputPattern);
             await HandleCompletion(jobName, request, cancellationToken);
             await QueueProofread(request);
         }
@@ -307,7 +311,8 @@ public class TranslationJob
         List<SubtitleItem> translatedSubtitles,
         bool stripSubtitleFormatting,
         string subtitleTag,
-        bool removeLanguageTag)
+        bool removeLanguageTag,
+        string outputPattern)
     {
         try
         {
@@ -316,7 +321,8 @@ public class TranslationJob
             var outputPath = _subtitleService.CreateFilePath(
                 translationRequest.SubtitleToTranslate,
                 targetLanguage,
-                subtitleTag);
+                subtitleTag,
+                outputPattern);
 
             using (await SubtitleFileLock.Acquire(outputPath))
             {

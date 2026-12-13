@@ -41,8 +41,9 @@ public interface ISubtitleService
     /// <param name="originalPath">The original path of the subtitle file.</param>
     /// <param name="targetLanguage">The target language code to be added to the file name.</param>
     /// <param name="subtitleTag">Subtitle tag to be added to the file path</param>
+    /// <param name="pattern">Output name pattern with {name}, {lang} and {tag} tokens. Empty uses the default pattern.</param>
     /// <returns>A new file path with the target language code inserted before the .srt extension.</returns>
-    string CreateFilePath(string originalPath, string targetLanguage, string subtitleTag);
+    string CreateFilePath(string originalPath, string targetLanguage, string subtitleTag, string pattern = "");
     
     /// <summary>
     /// Removes overlaps between consecutive subtitles by trimming end times, start times are never shifted.

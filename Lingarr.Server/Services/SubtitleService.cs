@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using Lingarr.Contracts.Translation;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Interfaces.Services.Subtitle;
@@ -13,6 +14,10 @@ namespace Lingarr.Server.Services;
 public class SubtitleService : ISubtitleService
 {
     internal static readonly string[] SupportedExtensions = [".srt", ".ssa", ".ass"];
+    private const string NameToken = "{name}";
+    private const string LanguageToken = "{lang}";
+    private const string TagToken = "{tag}";
+    private const string DefaultOutputPattern = "{name}.{lang}.{tag}";
     private static readonly string[] SupportedCaptions = ["sdh", "cc", "forced", "hi"];
 
     private readonly ILogger<SubtitleService> _logger;
@@ -137,7 +142,8 @@ public class SubtitleService : ISubtitleService
     }
 
     /// <inheritdoc />
-    public string CreateFilePath(string originalPath, string targetLanguage, string subtitleTag)
+    public string CreateFilePath(string originalPath, string targetLanguage, string subtitleTag,
+        string pattern = "")
     {
         var extension = Path.GetExtension(originalPath);
         var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(originalPath);
@@ -168,31 +174,22 @@ public class SubtitleService : ISubtitleService
             targetLanguageCode = targetLanguage;
         }
 
-        // Reconstruct base parts
-        var baseParts = reversedParts.AsEnumerable().Reverse().ToList();
-        var newParts = new List<string>(baseParts);
-        
-        if (targetLanguageCode != null)
-        {
-            newParts.Add(targetLanguageCode.ToLowerInvariant());
-        }
+        string name = string.Join(".", reversedParts.AsEnumerable().Reverse());
+        string language = string.Join(".", new[] { targetLanguageCode?.ToLowerInvariant(), caption }
+            .Where(part => !string.IsNullOrEmpty(part)));
+        string tag = subtitleTag?.ToLowerInvariant() ?? string.Empty;
 
-        // Add caption if present
-        if (!string.IsNullOrEmpty(caption))
-        {
-            newParts.Add(caption);
-        }
-        
-        // Add tag if provided
-        if (!string.IsNullOrEmpty(subtitleTag))
-        {
-            newParts.Add(subtitleTag.ToLowerInvariant());
-        }
-        
-        // Build new file name and path
-        var newFileName = string.Join(".", newParts) + extension;
+        string resolvedPattern = !string.IsNullOrWhiteSpace(pattern) && pattern.Contains(NameToken)
+            ? pattern
+            : DefaultOutputPattern;
+        string collapsed = resolvedPattern
+            .Replace(LanguageToken, language)
+            .Replace(TagToken, tag);
+        collapsed = Regex.Replace(collapsed, @"([._\- ])\1+", "$1").Trim('.', '_', '-', ' ');
+        string newName = collapsed.Replace(NameToken, name);
+
         var directory = Path.GetDirectoryName(originalPath) ?? string.Empty;
-        return Path.Combine(directory, newFileName);
+        return Path.Combine(directory, newName + extension);
     }
 
     /// <inheritdoc />
