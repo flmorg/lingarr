@@ -70,6 +70,36 @@ public class TranslationRequestService : ITranslationRequestService
     }
 
     /// <inheritdoc />
+    public async Task<TranslationRequestEventsResponse?> GetTranslationRequestEvents(int id)
+    {
+        TranslationRequest? request = await _dbContext.TranslationRequests.FindAsync(id);
+        if (request == null)
+        {
+            return null;
+        }
+
+        List<TranslationRequestEvent> events = await _eventService.GetEvents(id);
+
+        return new TranslationRequestEventsResponse
+        {
+            Status = request.Status,
+            Progress = request.Status == TranslationStatus.Completed ? 100 : request.Progress,
+            CompletedAt = request.CompletedAt,
+            ErrorMessage = request.ErrorMessage,
+            ProcessedLines = request.ProcessedLines,
+            TotalLines = request.TotalLines,
+            JobType = request.JobType,
+            Events = events.Select(translationRequestEvent => new TranslationRequestEventDetail
+            {
+                Id = translationRequestEvent.Id,
+                Status = translationRequestEvent.Status,
+                Message = translationRequestEvent.Message,
+                CreatedAt = translationRequestEvent.CreatedAt
+            }).ToList()
+        };
+    }
+
+    /// <inheritdoc />
     public async Task<TranslationRequestDetail?> GetTranslationRequest(int id)
     {
         var request = await _dbContext.TranslationRequests.FindAsync(id);

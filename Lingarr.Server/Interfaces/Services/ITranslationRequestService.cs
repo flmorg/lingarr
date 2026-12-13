@@ -26,6 +26,13 @@ public interface ITranslationRequestService
     Task<bool> IsSubtitlePathAllowed(TranslateAbleSubtitle translateAbleSubtitle);
 
     /// <summary>
+    /// Retrieves the event timeline and current state of a translation request without its lines.
+    /// </summary>
+    /// <param name="id">The ID of the translation request</param>
+    /// <returns>The events and state, or null if not found</returns>
+    Task<TranslationRequestEventsResponse?> GetTranslationRequestEvents(int id);
+
+    /// <summary>
     /// Creates a new translation request for a subtitle file and enqueues it for processing.
     /// </summary>
     /// <param name="translateAbleSubtitle">Details of the subtitle to be translated, including source and target languages</param>

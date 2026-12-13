@@ -40,6 +40,25 @@ public class TranslationRequestController : ControllerBase
     }
 
     /// <summary>
+    /// Gets the event timeline and current state of a translation request without its lines
+    /// </summary>
+    /// <param name="id">The ID of the translation request</param>
+    /// <response code="200">Returns the events and state</response>
+    /// <response code="404">If the translation request was not found</response>
+    /// <returns>ActionResult containing the events and state</returns>
+    [HttpGet("{id}/events")]
+    public async Task<ActionResult<TranslationRequestEventsResponse>> GetTranslationRequestEvents(int id)
+    {
+        TranslationRequestEventsResponse? response = await _translationRequestService.GetTranslationRequestEvents(id);
+        if (response == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(response);
+    }
+
+    /// <summary>
     /// Gets the collection of currently active (Pending or InProgress) translation
     /// requests. Used by the frontend to seed its state on initial load; subsequent
     /// updates are pushed over SignalR on the <c>ActiveTranslations</c> event.

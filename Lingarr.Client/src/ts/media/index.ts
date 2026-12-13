@@ -56,6 +56,17 @@ export interface ITranslationRequestDetail extends ITranslationRequest {
     lines: ISubtitleLineComparison[]
 }
 
+export interface ITranslationRequestEvents {
+    status: TranslationStatus
+    progress: number
+    completedAt?: string | null
+    errorMessage?: string | null
+    processedLines?: number | null
+    totalLines?: number | null
+    jobType?: TranslationJobType | null
+    events: ITranslationRequestEvent[]
+}
+
 export interface ITranslationRequestEvent {
     id: number
     status: TranslationStatus

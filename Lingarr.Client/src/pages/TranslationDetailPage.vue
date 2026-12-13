@@ -259,6 +259,7 @@ import { useRouter } from 'vue-router'
 import {
     Hub,
     ITranslationRequestDetail,
+    ITranslationRequestEvents,
     IRequestProgress,
     ILineTranslated,
     ILineProofread,
@@ -425,19 +426,29 @@ const displayProgress = computed(() =>
     detail.value?.status === TRANSLATION_STATUS.COMPLETED ? 100 : progress.value
 )
 
-async function refreshEvents() {
+const refreshEvents = async () => {
     if (!detail.value) {
         return
     }
-    const fresh = await services.translationRequest.get<ITranslationRequestDetail>(detail.value.id)
-    detail.value.events = fresh.events
+    try {
+        const response = await services.translationRequest.getEvents<ITranslationRequestEvents>(
+            detail.value.id
+        )
+        detail.value.events = response.events
+        detail.value.status = response.status
+        detail.value.completedAt = response.completedAt
+        detail.value.errorMessage = response.errorMessage
+        detail.value.processedLines = response.processedLines ?? null
+        detail.value.totalLines = response.totalLines ?? null
+        progress.value = response.progress
+    } catch {
+        return
+    }
 }
 
 const handleProgress = (requestProgress: IRequestProgress) => {
     if (detail.value && requestProgress.id === detail.value.id) {
-        if (requestProgress.status !== detail.value.status) {
-            refreshEvents()
-        }
+        const statusChanged = detail.value.status !== requestProgress.status
         detail.value.status = requestProgress.status
         detail.value.jobType = requestProgress.jobType
         detail.value.processedLines = requestProgress.processedLines
@@ -451,6 +462,9 @@ const handleProgress = (requestProgress: IRequestProgress) => {
         }
         if (requestProgress.stackTrace) {
             detail.value.stackTrace = requestProgress.stackTrace
+        }
+        if (statusChanged) {
+            refreshEvents()
         }
     }
 }

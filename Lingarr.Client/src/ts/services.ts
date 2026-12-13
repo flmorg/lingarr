@@ -116,6 +116,7 @@ export interface ITranslateService {
 
 export interface ITranslationRequestService {
     get<T>(id: number): Promise<T>
+    getEvents<T>(id: number): Promise<T>
     getActiveTranslations<T>(): Promise<T>
     requests<T>(
         pageNumber: number,
