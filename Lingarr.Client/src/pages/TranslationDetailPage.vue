@@ -143,6 +143,12 @@
                             </div>
                             <div class="text-primary-content px-4 py-2 text-sm md:col-span-4">
                                 {{ line.source }}
+                                <div
+                                    v-if="line.startTime != null && line.endTime != null"
+                                    class="text-primary-content/50 mt-1 text-xs">
+                                    {{ formatCueTime(line.startTime) }} -
+                                    {{ formatCueTime(line.endTime) }}
+                                </div>
                             </div>
                             <div class="text-primary-content px-4 py-2 text-sm md:col-span-5">
                                 <template v-if="line.proofreadChanged && line.previousTarget">
@@ -297,6 +303,7 @@ import {
 } from '@/ts'
 import { useSignalR } from '@/composables/useSignalR'
 import { formatDateTime, formatDuration } from '@/utils/date'
+import { formatCueTime } from '@/utils/cueTime'
 import { buildPhases, buildRuns } from '@/utils/translationRuns'
 import { DIFF_PART, DiffPartType, IDiffPart, diffWords } from '@/utils/wordDiff'
 import services from '@/services'

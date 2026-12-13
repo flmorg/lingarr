@@ -8,4 +8,6 @@ public class TranslationRequestSubtitleLines
     public string? Service { get; set; }
     public bool ProofreadChanged { get; set; }
     public string? PreviousTarget { get; set; }
+    public int? StartTime { get; set; }
+    public int? EndTime { get; set; }
 }

@@ -18,6 +18,7 @@ using Lingarr.Server.Models.Api;
 using Lingarr.Server.Models.Batch.Response;
 using Lingarr.Server.Models.FileSystem;
 using Lingarr.Server.Models.TranslationRequests;
+using Lingarr.Server.Services.Retranslation;
 using Lingarr.Server.Services.Subtitle;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
@@ -130,6 +131,11 @@ public class TranslationRequestService : ITranslationRequestService
             .GroupBy(translationRequestLine => translationRequestLine.Position)
             .Select(group => group.Last())
             .ToList();
+        await TranslationLineTimings.Apply(
+            _subtitleService,
+            request.SubtitleToTranslate,
+            translationRequestLines,
+            _logger);
         
         return new TranslationRequestDetail
         {
