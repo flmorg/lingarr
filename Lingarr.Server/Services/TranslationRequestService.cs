@@ -128,6 +128,66 @@ public class TranslationRequestService : ITranslationRequestService
     }
 
     /// <inheritdoc />
+    public async Task<bool> IsSubtitlePathAllowed(TranslateAbleSubtitle translateAbleSubtitle)
+    {
+        if (string.IsNullOrWhiteSpace(translateAbleSubtitle.SubtitlePath))
+        {
+            return false;
+        }
+
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(translateAbleSubtitle.SubtitlePath);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        if (!SubtitleService.SupportedExtensions.Contains(Path.GetExtension(fullPath).ToLowerInvariant()))
+        {
+            return false;
+        }
+
+        string?[] mediaFolders;
+        switch (translateAbleSubtitle.MediaType)
+        {
+            case MediaType.Movie:
+                mediaFolders = await _dbContext.Movies
+                    .Where(movie => movie.Id == translateAbleSubtitle.MediaId)
+                    .Select(movie => movie.Path)
+                    .ToArrayAsync();
+                break;
+            case MediaType.Episode:
+                mediaFolders = await _dbContext.Episodes
+                    .Where(episode => episode.Id == translateAbleSubtitle.MediaId)
+                    .Select(episode => string.IsNullOrEmpty(episode.Path) ? episode.Season.Path : episode.Path)
+                    .ToArrayAsync();
+                break;
+            default:
+                return false;
+        }
+
+        foreach (string? mediaFolder in mediaFolders)
+        {
+            if (string.IsNullOrWhiteSpace(mediaFolder))
+            {
+                continue;
+            }
+
+            string folder = Path.GetFullPath(mediaFolder)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (fullPath.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <inheritdoc />
     public async Task<int> CreateRequest(TranslateAbleSubtitle translateAbleSubtitle)
     {
         var mediaTitle = await FormatMediaTitle(translateAbleSubtitle.MediaId, translateAbleSubtitle.MediaType);

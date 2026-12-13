@@ -45,6 +45,11 @@ public class TranslateController : ControllerBase
     [HttpPost("file")]
     public async Task<ActionResult<TranslationJobDto>> Translate([FromBody] TranslateAbleSubtitle translateAbleSubtitle)
     {
+        if (!await _translationRequestService.IsSubtitlePathAllowed(translateAbleSubtitle))
+        {
+            return BadRequest(new { message = "SubtitlePath must be a supported subtitle file inside the media folder of the given MediaId and MediaType" });
+        }
+
         var jobId = await _translationRequestService.CreateRequest(translateAbleSubtitle);
         return Ok(new TranslationJobDto
         {

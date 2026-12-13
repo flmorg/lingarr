@@ -19,6 +19,13 @@ public interface ITranslationRequestService
     Task<TranslationRequestDetail?> GetTranslationRequest(int id);
 
     /// <summary>
+    /// Checks that the subtitle path is a supported subtitle file inside the folder of the referenced movie or episode.
+    /// </summary>
+    /// <param name="translateAbleSubtitle">The subtitle request to validate</param>
+    /// <returns>True when the path is allowed</returns>
+    Task<bool> IsSubtitlePathAllowed(TranslateAbleSubtitle translateAbleSubtitle);
+
+    /// <summary>
     /// Creates a new translation request for a subtitle file and enqueues it for processing.
     /// </summary>
     /// <param name="translateAbleSubtitle">Details of the subtitle to be translated, including source and target languages</param>
