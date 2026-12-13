@@ -7,7 +7,7 @@
             @click="router.push({ name: 'translation-detail', params: { id: item.id } })">
             <EyeOnIcon class="h-5 w-5" />
         </button>
-        <div class="flex w-20 items-center gap-2">
+        <div class="flex min-w-20 items-center gap-2">
             <LoaderCircleIcon v-if="loading" class="h-5 w-5 animate-spin" />
             <button
                 v-else-if="inProgress"
@@ -37,11 +37,20 @@
                     <SearchIcon class="h-5 w-5" />
                 </button>
                 <button
+                    v-if="confirmingRetry"
+                    :disabled="loading"
+                    title="Discards stored lines and starts over"
+                    class="cursor-pointer whitespace-nowrap text-xs font-semibold text-primary-content transition-colors hover:text-primary-content/50"
+                    @click="confirmRetry">
+                    Start over?
+                </button>
+                <button
+                    v-else
                     :disabled="loading"
                     title="Retry, start over"
                     aria-label="Retry"
                     class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
-                    @click="executeAction(TRANSLATION_ACTIONS.RETRY)">
+                    @click="requestRetry">
                     <RetryIcon class="h-5 w-5" />
                 </button>
                 <button
@@ -58,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ITranslationRequest, TRANSLATION_ACTIONS, TRANSLATION_STATUS } from '@/ts'
 import useTranslationRequestStore from '@/store/translationRequest'
@@ -104,6 +113,26 @@ const proofreadable = computed(
         !!props.item.translatedSubtitle &&
         translationRequestStore.proofreadSupported
 )
+
+const confirmingRetry = ref(false)
+let confirmTimer: ReturnType<typeof setTimeout> | undefined
+
+const clearConfirm = () => {
+    clearTimeout(confirmTimer)
+    confirmingRetry.value = false
+}
+
+const requestRetry = () => {
+    confirmingRetry.value = true
+    confirmTimer = setTimeout(clearConfirm, 4000)
+}
+
+const confirmRetry = () => {
+    clearConfirm()
+    executeAction(TRANSLATION_ACTIONS.RETRY)
+}
+
+onBeforeUnmount(() => clearTimeout(confirmTimer))
 
 const executeAction = async (action: TRANSLATION_ACTIONS) => {
     loading.value = true
