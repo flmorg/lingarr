@@ -1,5 +1,6 @@
 export * from './input'
 export * from './json'
 export * from './placeholder'
+export * from './requestTemplate'
 export * from './select'
 export * from './tab'

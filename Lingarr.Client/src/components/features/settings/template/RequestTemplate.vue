@@ -77,6 +77,25 @@
                         :service-id="serviceId" />
                 </div>
 
+                <div v-if="templateWarnings.length" class="space-y-2" role="status">
+                    <div
+                        v-for="warning in templateWarnings"
+                        :key="warning.path.join('.')"
+                        class="flex items-center gap-2">
+                        <StatusMessage
+                            class="flex-1"
+                            type="warning"
+                            show-icon
+                            :message="`${warning.path.join('.')} ${warning.message}`" />
+                        <ButtonComponent
+                            v-if="warning.fixLabel"
+                            size="xs"
+                            variant="accent"
+                            @click="applyFix(warning)">
+                            {{ warning.fixLabel }}
+                        </ButtonComponent>
+                    </div>
+                </div>
             </div>
         </template>
     </CardComponent>
@@ -84,13 +103,21 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
-import { PLACEHOLDER, REQUEST_TEMPLATE_KEYS, SETTINGS, SERVICE_TYPE } from '@/ts'
+import {
+    ITemplateWarning,
+    PLACEHOLDER,
+    REQUEST_TEMPLATE_KEYS,
+    SETTINGS,
+    SERVICE_TYPE
+} from '@/ts'
 import { useSettingStore } from '@/store/setting'
 import { useTranslationServiceStore } from '@/store/translationService'
 import useDebounce from '@/composables/useDebounce'
 import services from '@/services'
+import { applyTemplateFix, validateRequestTemplate } from '@/utils/requestTemplate'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import CardComponent from '@/components/common/CardComponent.vue'
+import StatusMessage from '@/components/common/StatusMessage.vue'
 import TextAreaComponent from '@/components/common/TextAreaComponent.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
 import JsonTreeBuilder from './JsonTreeBuilder.vue'
@@ -159,6 +186,24 @@ const prettyTemplate = computed(() => {
         return templateValue.value
     }
 })
+
+const templateWarnings = computed(() => validateRequestTemplate(templateValue.value))
+
+const applyFix = (warning: ITemplateWarning) => {
+    const key = activeTemplateKey.value
+    if (!key) {
+        return
+    }
+    translationServiceStore.updateSetting(
+        props.serviceId,
+        key,
+        applyTemplateFix(templateValue.value, warning),
+        true
+    )
+    if (mode.value === 'json') {
+        syncJsonText()
+    }
+}
 
 const jsonModel = computed({
     get: () => jsonText.value || prettyTemplate.value,
