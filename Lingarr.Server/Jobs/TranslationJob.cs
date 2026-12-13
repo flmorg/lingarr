@@ -185,6 +185,10 @@ public class TranslationJob
             }
             var translator = new SubtitleTranslationService(services, _logger, _progressService, useTranslatedContext);
             var subtitles = await _subtitleService.ReadSubtitles(request.SubtitleToTranslate);
+            if (subtitles.Count == 0)
+            {
+                throw new TranslationException("Subtitle contains no lines");
+            }
 
             // subtitle already carries a translation from an earlier prior run.
             // Group by Position and keep the most recent row in case the same position was used more than once.
@@ -267,7 +271,7 @@ public class TranslationJob
 
             if (stripSubtitleFormatting)
             {
-                var format = translatedSubtitles[0].SsaFormat;
+                var format = translatedSubtitles.FirstOrDefault()?.SsaFormat;
                 if (format != null)
                 {
                     format.Styles = [];
