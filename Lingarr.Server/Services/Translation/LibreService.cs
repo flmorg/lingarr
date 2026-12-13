@@ -87,7 +87,7 @@ public class LibreService : BaseLanguageService
     /// <inheritdoc />
     protected override async Task<List<SourceLanguage>> GetServiceLanguages()
     {
-        _logger.LogInformation($"Retrieving |Green|LibreTranslate|/Green| languages");
+        _logger.LogInformation("Retrieving |Green|LibreTranslate|/Green| languages");
         await InitializeAsync();
 
         if (string.IsNullOrEmpty(_apiUrl))

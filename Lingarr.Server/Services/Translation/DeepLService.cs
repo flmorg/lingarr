@@ -98,7 +98,7 @@ public class DeepLService : BaseTranslationService
     /// <inheritdoc />
     public override async Task<List<SourceLanguage>> GetLanguages()
     {
-        _logger.LogInformation($"Retrieving |Green|DeepL|/Green| languages");
+        _logger.LogInformation("Retrieving |Green|DeepL|/Green| languages");
         await InitializeAsync();
         
         if (_translator == null)

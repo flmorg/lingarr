@@ -120,7 +120,7 @@ public class SettingChangedListener
             {
                 case "Radarr":
                     _logger.LogInformation(
-                        $"Settings changed for |Green|{jobName}|/Green|. All settings are complete, |Orange|indexing media...|/Orange|");
+                        "Settings changed for |Green|{jobName}|/Green|. All settings are complete, |Orange|indexing media...|/Orange|", jobName);
 
                     await _hubContext.Clients.Group("SettingUpdates").SendAsync("SettingUpdate", new
                     {
@@ -134,7 +134,7 @@ public class SettingChangedListener
                     break;
                 case "Sonarr":
                     _logger.LogInformation(
-                        $"Settings changed for |Green|{jobName}|/Green|. All settings are complete, |Orange|indexing media...|/Orange|");
+                        "Settings changed for |Green|{jobName}|/Green|. All settings are complete, |Orange|indexing media...|/Orange|", jobName);
 
                     await _hubContext.Clients.Group("SettingUpdates").SendAsync("SettingUpdate", new
                     {
@@ -148,7 +148,7 @@ public class SettingChangedListener
                     break;
                 case "Automation":
                     _logger.LogInformation(
-                        $"Settings changed for |Green|{jobName}|/Green|. Automation has been |Orange|modified|/Orange|.");
+                        "Settings changed for |Green|{jobName}|/Green|. Automation has been |Orange|modified|/Orange|.", jobName);
                     var recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
                     if (settings[SettingKeys.Automation.AutomationEnabled] == "true")
                     {
@@ -169,7 +169,7 @@ public class SettingChangedListener
                     break;
                 case "Telemetry":
                     _logger.LogInformation(
-                        $"Settings changed for |Green|{jobName}|/Green|. Telemetry has been |Orange|modified|/Orange|.");
+                        "Settings changed for |Green|{jobName}|/Green|. Telemetry has been |Orange|modified|/Orange|.", jobName);
                     var telemetryJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
                     if (settings[SettingKeys.Telemetry.TelemetryEnabled] == "true")
                     {

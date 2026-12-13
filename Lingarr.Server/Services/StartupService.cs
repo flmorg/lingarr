@@ -110,7 +110,7 @@ public class StartupService : IHostedService
             {
                 setting.Value = "true";
                 await dbContext.SaveChangesAsync();
-                _logger.LogInformation($"{serviceName} settings completed.");
+                _logger.LogInformation("{serviceName} settings completed.", serviceName);
             }
         }
     }
@@ -171,7 +171,7 @@ public class StartupService : IHostedService
                 memoryCache.Remove(settingKey);
             }
 
-            _logger.LogInformation($"Updated setting '{settingKey}' from environment variable '{envVar}'.");
+            _logger.LogInformation("Updated setting '{settingKey}' from environment variable '{envVar}'.", settingKey, envVar);
         }
     }
 

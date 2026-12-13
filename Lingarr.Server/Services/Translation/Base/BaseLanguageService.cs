@@ -161,7 +161,7 @@ public abstract class BaseLanguageService : BaseTranslationService
             return [];
         }
 
-        _logger.LogInformation($"Retrieving |Green|{_languageFilePath}|/Green| languages");
+        _logger.LogInformation("Retrieving |Green|{_languageFilePath}|/Green| languages", _languageFilePath);
         var sourceLanguages = await GetJson(_languageFilePath);
 
         var languageCodes = sourceLanguages.Select(l => l.Code).ToHashSet();

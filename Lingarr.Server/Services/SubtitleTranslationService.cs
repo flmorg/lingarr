@@ -628,7 +628,7 @@ public class SubtitleTranslationService
 
         if (progress != _lastProgression)
         {
-            _logger.LogInformation($"Progress: {progress}% (Subtitle {iteration} of {total})");
+            _logger.LogInformation("Progress: {progress}% (Subtitle {iteration} of {total})", progress, iteration, total);
             await _progressService!.Emit(request, progress, iteration, total);
             _lastProgression = progress;
         }

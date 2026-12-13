@@ -69,7 +69,7 @@ public class AutomatedTranslationJob
         _defaultShowAgeThreshold = TimeSpan.FromHours(showAgeThreshold);
 
         var translationCycle = settings[SettingKeys.Automation.TranslationCycle] == "true" ? "movies" : "shows";
-        _logger.LogInformation($"Starting translation cycle for |Green|{translationCycle}|/Green|");
+        _logger.LogInformation("Starting translation cycle for |Green|{translationCycle}|/Green|", translationCycle);
 
         var translationsPerformed = 0;
         switch (translationCycle)
