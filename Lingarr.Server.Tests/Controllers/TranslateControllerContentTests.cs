@@ -212,7 +212,7 @@ public class TranslateControllerContentTests : IDisposable
             progressService,
             _statisticsServiceMock.Object,
             mediaServiceMock.Object,
-            _settingServiceMock.Object,
+            new TranslationOptionsProvider(_settingServiceMock.Object),
             new Mock<ITranslationRequestEventService>().Object,
             _createTranslationRequestService(progressService),
             _asyncTranslationJobRegistry,

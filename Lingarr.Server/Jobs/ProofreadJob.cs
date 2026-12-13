@@ -21,6 +21,7 @@ public class ProofreadJob
 {
     private readonly ILogger<ProofreadJob> _logger;
     private readonly ISettingService _settings;
+    private readonly ITranslationOptionsProvider _translationOptionsProvider;
     private readonly LingarrDbContext _dbContext;
     private readonly IProgressService _progressService;
     private readonly ISubtitleService _subtitleService;
@@ -33,6 +34,7 @@ public class ProofreadJob
     public ProofreadJob(
         ILogger<ProofreadJob> logger,
         ISettingService settings,
+        ITranslationOptionsProvider translationOptionsProvider,
         LingarrDbContext dbContext,
         IProgressService progressService,
         ISubtitleService subtitleService,
@@ -44,6 +46,7 @@ public class ProofreadJob
     {
         _logger = logger;
         _settings = settings;
+        _translationOptionsProvider = translationOptionsProvider;
         _dbContext = dbContext;
         _progressService = progressService;
         _subtitleService = subtitleService;
@@ -83,12 +86,11 @@ public class ProofreadJob
             }
 
             Dictionary<string, string> settings = await _settings.GetSettings([
-                SettingKeys.Translation.StripSubtitleFormatting,
                 SettingKeys.Translation.ProofreadMode,
                 SettingKeys.Translation.ProofreadDictionaryPath,
                 SettingKeys.Translation.ProofreadAllowedWords
             ]);
-            bool stripSubtitleFormatting = settings[SettingKeys.Translation.StripSubtitleFormatting] == "true";
+            bool stripSubtitleFormatting = (await _translationOptionsProvider.GetOptions()).StripSubtitleFormatting;
             bool useDictionary = Enum.TryParse(settings.GetValueOrDefault(SettingKeys.Translation.ProofreadMode),
                                      true, out ProofreadMode mode)
                                  && mode == ProofreadMode.Dictionary;

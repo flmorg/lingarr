@@ -195,6 +195,7 @@ public static class ServiceCollectionExtensions
         builder.Services.AddScoped<ITranslationRequestService, TranslationRequestService>();
         builder.Services.AddScoped<IContentTranslationService, ContentTranslationService>();
         builder.Services.AddScoped<IProofreadRequestService, ProofreadRequestService>();
+        builder.Services.AddScoped<ITranslationOptionsProvider, TranslationOptionsProvider>();
         builder.Services.AddSingleton<IAsyncTranslationJobRegistry, AsyncTranslationJobRegistry>();
         builder.Services.AddScoped<ITranslationQueueService, TranslationQueueService>();
         builder.Services.AddScoped<ITranslationRequestEventService, TranslationRequestEventService>();

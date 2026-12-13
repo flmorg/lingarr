@@ -8,6 +8,7 @@ using Lingarr.Core.Enum;
 using Lingarr.Server.Filters;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Interfaces.Services.Translation;
+using Lingarr.Server.Models;
 using Lingarr.Server.Models.FileSystem;
 using Lingarr.Server.Services;
 using Lingarr.Server.Services.Subtitle;
@@ -21,7 +22,7 @@ public class RetranslateJob
     private const int MinContextLines = 3;
 
     private readonly ILogger<RetranslateJob> _logger;
-    private readonly ISettingService _settings;
+    private readonly ITranslationOptionsProvider _translationOptionsProvider;
     private readonly LingarrDbContext _dbContext;
     private readonly IProgressService _progressService;
     private readonly ISubtitleService _subtitleService;
@@ -34,7 +35,7 @@ public class RetranslateJob
 
     public RetranslateJob(
         ILogger<RetranslateJob> logger,
-        ISettingService settings,
+        ITranslationOptionsProvider translationOptionsProvider,
         LingarrDbContext dbContext,
         IProgressService progressService,
         ISubtitleService subtitleService,
@@ -46,7 +47,7 @@ public class RetranslateJob
         ITranslationRequestEventService eventService)
     {
         _logger = logger;
-        _settings = settings;
+        _translationOptionsProvider = translationOptionsProvider;
         _dbContext = dbContext;
         _progressService = progressService;
         _subtitleService = subtitleService;
@@ -87,20 +88,12 @@ public class RetranslateJob
             await _translationRequestService.UpdateActiveCount();
             await _progressService.Emit(request, 0);
 
-            Dictionary<string, string> settings = await _settings.GetSettings([
-                SettingKeys.Translation.StripSubtitleFormatting,
-                SettingKeys.Translation.PreserveLineBreaks,
-                SettingKeys.Translation.AiContextBefore,
-                SettingKeys.Translation.AiContextAfter,
-                SettingKeys.Translation.AiContextUseTranslated,
-                SettingKeys.Translation.UseBatchTranslation,
-                SettingKeys.Translation.MaxBatchSize
-            ]);
-            bool stripSubtitleFormatting = settings[SettingKeys.Translation.StripSubtitleFormatting] == "true";
-            bool preserveLineBreaks = settings[SettingKeys.Translation.PreserveLineBreaks] == "true";
-            bool useTranslatedContext = settings[SettingKeys.Translation.AiContextUseTranslated] == "true";
-            int contextBefore = Math.Max(ParseInt(settings[SettingKeys.Translation.AiContextBefore], 0), MinContextLines);
-            int contextAfter = Math.Max(ParseInt(settings[SettingKeys.Translation.AiContextAfter], 0), MinContextLines);
+            TranslationOptions options = await _translationOptionsProvider.GetOptions();
+            bool stripSubtitleFormatting = options.StripSubtitleFormatting;
+            bool preserveLineBreaks = options.PreserveLineBreaks;
+            bool useTranslatedContext = options.AiContextUseTranslated;
+            int contextBefore = Math.Max(options.AiContextBefore, MinContextLines);
+            int contextAfter = Math.Max(options.AiContextAfter, MinContextLines);
 
             var instances = await _translationServiceInstanceService.GetInstances();
             var services = _translationServiceFactory.CreateTranslationServices(instances);
@@ -110,7 +103,7 @@ public class RetranslateJob
                     $"No usable translation services configured: [{string.Join(", ", instances.Select(instance => instance.Name))}]");
             }
 
-            bool useBatch = settings[SettingKeys.Translation.UseBatchTranslation] == "true"
+            bool useBatch = options.UseBatchTranslation
                             && services.Any(entry => entry.Service is IBatchTranslationService);
             List<SubtitleItem> sourceSubtitles = await _subtitleService.ReadSubtitles(request.SubtitleToTranslate);
             List<SubtitleItem> translatedSubtitles = await _subtitleService.ReadSubtitles(request.TranslatedSubtitle!);
@@ -135,7 +128,7 @@ public class RetranslateJob
             SubtitleTranslationService translator = new(services, _logger, _progressService, useTranslatedContext);
             if (useBatch)
             {
-                int maxBatchSize = ParseInt(settings[SettingKeys.Translation.MaxBatchSize], 10000);
+                int maxBatchSize = options.MaxBatchSize;
                 await translator.TranslateSubtitlesBatch(
                     work, request, stripSubtitleFormatting, preserveLineBreaks, maxBatchSize, cancellationToken);
             }
@@ -291,10 +284,5 @@ public class RetranslateJob
         await _scheduleService.UpdateJobState(
             jobName,
             exception == null ? JobStatus.Cancelled.GetDisplayName() : JobStatus.Failed.GetDisplayName());
-    }
-
-    private static int ParseInt(string? value, int fallback)
-    {
-        return int.TryParse(value, out int parsed) ? parsed : fallback;
     }
 }

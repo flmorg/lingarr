@@ -1,6 +1,5 @@
 using Lingarr.Contracts.Models;
 using Lingarr.Contracts.Translation;
-using Lingarr.Core.Configuration;
 using Lingarr.Core.Data;
 using Lingarr.Core.Entities;
 using Lingarr.Core.Enum;
@@ -21,7 +20,7 @@ public class ProofreadRequestService : IProofreadRequestService
     private readonly ITranslationServiceFactory _translationServiceFactory;
     private readonly ITranslationServiceInstanceService _translationServiceInstanceService;
     private readonly IProgressService _progressService;
-    private readonly ISettingService _settingService;
+    private readonly ITranslationOptionsProvider _translationOptionsProvider;
     private readonly ISubtitleService _subtitleService;
     private readonly ITranslationRequestEventService _eventService;
     private readonly ITranslationRequestService _translationRequestService;
@@ -32,7 +31,7 @@ public class ProofreadRequestService : IProofreadRequestService
         ITranslationServiceFactory translationServiceFactory,
         ITranslationServiceInstanceService translationServiceInstanceService,
         IProgressService progressService,
-        ISettingService settingService,
+        ITranslationOptionsProvider translationOptionsProvider,
         ISubtitleService subtitleService,
         ITranslationRequestEventService eventService,
         ITranslationRequestService translationRequestService,
@@ -42,7 +41,7 @@ public class ProofreadRequestService : IProofreadRequestService
         _translationServiceFactory = translationServiceFactory;
         _translationServiceInstanceService = translationServiceInstanceService;
         _progressService = progressService;
-        _settingService = settingService;
+        _translationOptionsProvider = translationOptionsProvider;
         _subtitleService = subtitleService;
         _eventService = eventService;
         _translationRequestService = translationRequestService;
@@ -131,8 +130,7 @@ public class ProofreadRequestService : IProofreadRequestService
             return null;
         }
 
-        var stripSubtitleFormatting =
-            await _settingService.GetSetting(SettingKeys.Translation.StripSubtitleFormatting) == "true";
+        bool stripSubtitleFormatting = (await _translationOptionsProvider.GetOptions()).StripSubtitleFormatting;
 
         using IDisposable? fileLock = await SubtitleFileLock.TryAcquire(
             translationRequest.TranslatedSubtitle,

@@ -24,7 +24,6 @@ namespace Lingarr.Server.Jobs;
 public class TranslationJob
 {
     private readonly ILogger<TranslationJob> _logger;
-    private readonly ISettingService _settings;
     private readonly LingarrDbContext _dbContext;
     private readonly IProgressService _progressService;
     private readonly ISubtitleService _subtitleService;
@@ -37,10 +36,10 @@ public class TranslationJob
     private readonly ITranslationRequestEventService _eventService;
     private readonly ITranslationQueueService _translationQueueService;
     private readonly IRetranslationService _retranslationService;
+    private readonly ITranslationOptionsProvider _translationOptionsProvider;
 
     public TranslationJob(
         ILogger<TranslationJob> logger,
-        ISettingService settings,
         LingarrDbContext dbContext,
         IProgressService progressService,
         ISubtitleService subtitleService,
@@ -52,10 +51,10 @@ public class TranslationJob
         IProofreadRequestService proofreadRequestService,
         ITranslationRequestEventService eventService,
         ITranslationQueueService translationQueueService,
-        IRetranslationService retranslationService)
+        IRetranslationService retranslationService,
+        ITranslationOptionsProvider translationOptionsProvider)
     {
         _logger = logger;
-        _settings = settings;
         _dbContext = dbContext;
         _progressService = progressService;
         _subtitleService = subtitleService;
@@ -68,6 +67,7 @@ public class TranslationJob
         _eventService = eventService;
         _translationQueueService = translationQueueService;
         _retranslationService = retranslationService;
+        _translationOptionsProvider = translationOptionsProvider;
     }
 
     [AutomaticRetry(Attempts = 0)]
@@ -110,86 +110,20 @@ public class TranslationJob
 
             _logger.LogInformation("TranslateJob started for subtitle: |Green|{filePath}|/Green|",
                 translationRequest.SubtitleToTranslate);
-            var settings = await _settings.GetSettings([
-                SettingKeys.Translation.FixOverlappingSubtitles,
-                SettingKeys.Translation.StripSubtitleFormatting,
-                SettingKeys.Translation.PreserveLineBreaks,
-                SettingKeys.Translation.AddTranslatorInfo,
-
-                SettingKeys.SubtitleValidation.ValidateSubtitles,
-                SettingKeys.SubtitleValidation.MaxFileSizeBytes,
-                SettingKeys.SubtitleValidation.MaxSubtitleLength,
-                SettingKeys.SubtitleValidation.MinSubtitleLength,
-                SettingKeys.SubtitleValidation.MinDurationMs,
-                SettingKeys.SubtitleValidation.MaxDurationSecs,
-
-                SettingKeys.Translation.AiContextBefore,
-                SettingKeys.Translation.AiContextAfter,
-                SettingKeys.Translation.AiContextUseTranslated,
-                SettingKeys.Translation.UseBatchTranslation,
-                SettingKeys.Translation.MaxBatchSize,
-                SettingKeys.Translation.RemoveLanguageTag,
-                SettingKeys.Translation.UseSubtitleTagging,
-                SettingKeys.Translation.SubtitleTag,
-                SettingKeys.Translation.SubtitleOutputPattern
-            ]);
+            TranslationOptions options = await _translationOptionsProvider.GetOptions();
             var instances = await _translationServiceInstanceService.GetInstances();
-            var stripSubtitleFormatting = settings[SettingKeys.Translation.StripSubtitleFormatting] == "true";
-            var preserveLineBreaks = settings[SettingKeys.Translation.PreserveLineBreaks] == "true";
-            var addTranslatorInfo = settings[SettingKeys.Translation.AddTranslatorInfo] == "true";
-            var validateSubtitles = settings[SettingKeys.SubtitleValidation.ValidateSubtitles] != "false";
-            var removeLanguageTag = settings[SettingKeys.Translation.RemoveLanguageTag] != "false";
-
-            var contextBefore = int.TryParse(settings[SettingKeys.Translation.AiContextBefore],
-                out var linesBefore)
-                ? linesBefore
-                : 0;
-            var contextAfter = int.TryParse(settings[SettingKeys.Translation.AiContextAfter],
-                out var linesAfter)
-                ? linesAfter
-                : 0;
-            var useTranslatedContext = settings[SettingKeys.Translation.AiContextUseTranslated] == "true";
+            bool stripSubtitleFormatting = options.StripSubtitleFormatting;
+            bool preserveLineBreaks = options.PreserveLineBreaks;
+            bool addTranslatorInfo = options.AddTranslatorInfo;
+            bool removeLanguageTag = options.RemoveLanguageTag;
+            int contextBefore = options.AiContextBefore;
+            int contextAfter = options.AiContextAfter;
+            bool useTranslatedContext = options.AiContextUseTranslated;
 
             // validate subtitles
-            if (validateSubtitles)
+            if (options.ValidateSubtitles)
             {
-                var validationOptions = new SubtitleValidationOptions
-                {
-                    // File size setting - default to 2MB if parsing fails
-                    MaxFileSizeBytes = long.TryParse(settings[SettingKeys.SubtitleValidation.MaxFileSizeBytes],
-                        out var maxFileSizeBytes)
-                        ? maxFileSizeBytes
-                        : 2 * 1024 * 1024,
-
-                    // Maximum characters per subtitle - default to 500 if parsing fails
-                    MaxSubtitleLength = int.TryParse(settings[SettingKeys.SubtitleValidation.MaxSubtitleLength],
-                        out var maxSubtitleLength)
-                        ? maxSubtitleLength
-                        : 500,
-
-                    // Minimum characters per subtitle - default to 1 if parsing fails
-                    MinSubtitleLength = int.TryParse(settings[SettingKeys.SubtitleValidation.MinSubtitleLength],
-                        out var minSubtitleLength)
-                        ? minSubtitleLength
-                        : 2,
-
-                    // Minimum duration in milliseconds - default to 500ms if parsing fails
-                    MinDurationMs = double.TryParse(settings[SettingKeys.SubtitleValidation.MinDurationMs],
-                        out var minDurationMs)
-                        ? minDurationMs
-                        : 500,
-
-                    // Maximum duration in seconds - default to 10s if parsing fails
-                    MaxDurationSecs = double.TryParse(settings[SettingKeys.SubtitleValidation.MaxDurationSecs],
-                        out var maxDurationSecs)
-                        ? maxDurationSecs
-                        : 10,
-
-                    // Used to determine content length when
-                    StripSubtitleFormatting = stripSubtitleFormatting
-                };
-
-                SubtitleValidationResult validation = _subtitleService.ValidateSubtitle(request.SubtitleToTranslate, validationOptions);
+                SubtitleValidationResult validation = _subtitleService.ValidateSubtitle(request.SubtitleToTranslate, options.Validation);
                 if (!validation.IsValid)
                 {
                     throw new TranslationException($"Subtitle is not valid: {validation.Reason}");
@@ -243,13 +177,10 @@ public class TranslationJob
             }
 
             List<SubtitleItem> translatedSubtitles;
-            if (settings[SettingKeys.Translation.UseBatchTranslation] == "true"
+            if (options.UseBatchTranslation
                 && services.Any(entry => entry.Service is IBatchTranslationService))
             {
-                var maxSize = int.TryParse(settings[SettingKeys.Translation.MaxBatchSize],
-                    out var batchSize)
-                    ? batchSize
-                    : 10000;
+                int maxSize = options.MaxBatchSize;
 
                 _logger.LogInformation(
                     "Using batch translation with max batch size: {maxBatchSize} for subtitle: {filePath}",
@@ -283,7 +214,7 @@ public class TranslationJob
                 );
             }
 
-            if (settings[SettingKeys.Translation.FixOverlappingSubtitles] == "true")
+            if (options.FixOverlappingSubtitles)
             {
                 translatedSubtitles = _subtitleService.FixOverlappingSubtitles(translatedSubtitles);
             }
@@ -313,13 +244,9 @@ public class TranslationJob
             await _statisticsService.UpdateTranslationStatisticsFromSubtitles(
                 request, serviceType, translationService.ModelName, newlyTranslatedSubtitles);
 
-            var subtitleTag = "";
-            if (settings[SettingKeys.Translation.UseSubtitleTagging] == "true")
-            {
-                subtitleTag = settings[SettingKeys.Translation.SubtitleTag];
-            }
+            string subtitleTag = options.UseSubtitleTagging ? options.SubtitleTag : "";
 
-            var outputPattern = settings.GetValueOrDefault(SettingKeys.Translation.SubtitleOutputPattern) ?? "";
+            string outputPattern = options.SubtitleOutputPattern;
 
             await WriteSubtitles(request, translatedSubtitles, stripSubtitleFormatting, subtitleTag, removeLanguageTag,
                 outputPattern);
@@ -394,15 +321,15 @@ public class TranslationJob
 
     private async Task<bool> QueueAutoHeal(TranslationRequest translationRequest)
     {
-        if (await _settings.GetSetting(SettingKeys.Translation.AutoHealUntranslatedLines) != "true")
+        TranslationOptions options = await _translationOptionsProvider.GetOptions();
+        if (!options.AutoHealUntranslatedLines)
         {
             return false;
         }
 
         try
         {
-            bool proofreadAfter = await _settings.GetSetting(SettingKeys.Translation.ProofreadAfterTranslation) == "true";
-            return await _retranslationService.QueueUntranslated(translationRequest.Id, proofreadAfter);
+            return await _retranslationService.QueueUntranslated(translationRequest.Id, options.ProofreadAfterTranslation);
         }
         catch (Exception exception)
         {
@@ -414,7 +341,7 @@ public class TranslationJob
 
     private async Task QueueProofread(TranslationRequest translationRequest)
     {
-        if (await _settings.GetSetting(SettingKeys.Translation.ProofreadAfterTranslation) != "true")
+        if (!(await _translationOptionsProvider.GetOptions()).ProofreadAfterTranslation)
         {
             return;
         }

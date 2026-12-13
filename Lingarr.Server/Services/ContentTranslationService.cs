@@ -1,7 +1,6 @@
 using Lingarr.Contracts.Exceptions;
 using Lingarr.Contracts.Models;
 using Lingarr.Contracts.Translation;
-using Lingarr.Core.Configuration;
 using Lingarr.Core.Data;
 using Lingarr.Core.Entities;
 using Lingarr.Core.Enum;
@@ -23,7 +22,7 @@ public class ContentTranslationService : IContentTranslationService
     private readonly IProgressService _progressService;
     private readonly IStatisticsService _statisticsService;
     private readonly IMediaService _mediaService;
-    private readonly ISettingService _settingService;
+    private readonly ITranslationOptionsProvider _translationOptionsProvider;
     private readonly ITranslationRequestEventService _eventService;
     private readonly ITranslationRequestService _translationRequestService;
     private readonly IAsyncTranslationJobRegistry _asyncTranslationJobs;
@@ -36,7 +35,7 @@ public class ContentTranslationService : IContentTranslationService
         IProgressService progressService,
         IStatisticsService statisticsService,
         IMediaService mediaService,
-        ISettingService settingService,
+        ITranslationOptionsProvider translationOptionsProvider,
         ITranslationRequestEventService eventService,
         ITranslationRequestService translationRequestService,
         IAsyncTranslationJobRegistry asyncTranslationJobs,
@@ -48,7 +47,7 @@ public class ContentTranslationService : IContentTranslationService
         _progressService = progressService;
         _statisticsService = statisticsService;
         _mediaService = mediaService;
-        _settingService = settingService;
+        _translationOptionsProvider = translationOptionsProvider;
         _eventService = eventService;
         _translationRequestService = translationRequestService;
         _asyncTranslationJobs = asyncTranslationJobs;
@@ -88,18 +87,9 @@ public class ContentTranslationService : IContentTranslationService
         try
         {
             BatchTranslatedLine[]? results;
-            // Get Translation Settings
-            var settings = await _settingService.GetSettings([
-                SettingKeys.Translation.UseBatchTranslation,
-                SettingKeys.Translation.MaxBatchSize,
-                SettingKeys.Translation.StripSubtitleFormatting,
-                SettingKeys.Translation.PreserveLineBreaks,
-                SettingKeys.Translation.AiContextBefore,
-                SettingKeys.Translation.AiContextAfter,
-                SettingKeys.Translation.AiContextUseTranslated
-            ]);
-            var preserveLineBreaks = settings[SettingKeys.Translation.PreserveLineBreaks] == "true";
-            var stripSubtitleFormatting = settings[SettingKeys.Translation.StripSubtitleFormatting] == "true";
+            TranslationOptions options = await _translationOptionsProvider.GetOptions();
+            bool preserveLineBreaks = options.PreserveLineBreaks;
+            bool stripSubtitleFormatting = options.StripSubtitleFormatting;
             var instances = await _translationServiceInstanceService.GetInstances();
             var services = _translationServiceFactory.CreateTranslationServices(instances);
             if (services.Count == 0)
@@ -186,7 +176,7 @@ public class ContentTranslationService : IContentTranslationService
             }).ToList();
 
             // Process Translation
-            if (settings[SettingKeys.Translation.UseBatchTranslation] == "true"
+            if (options.UseBatchTranslation
                 && translateAbleContent.Lines.Count > 1
                 && services.Any(e => e.Service is IBatchTranslationService))
             {
@@ -195,9 +185,7 @@ public class ContentTranslationService : IContentTranslationService
 
                 var subtitleTranslator = new SubtitleTranslationService(services, _logger, _progressService);
                 var totalSize = translateAbleContent.Lines.Count;
-                var maxSize = int.TryParse(settings[SettingKeys.Translation.MaxBatchSize], out var batchSize)
-                    ? batchSize
-                    : 10000;
+                int maxSize = options.MaxBatchSize;
 
                 _logger.LogDebug("Batch translation configuration: maxSize={maxSize}, stripFormatting={stripFormatting}, totalLines={totalLines}",
                     maxSize, stripSubtitleFormatting, totalSize);
@@ -223,13 +211,9 @@ public class ContentTranslationService : IContentTranslationService
             }
             else
             {
-                var contextBefore = int.TryParse(settings[SettingKeys.Translation.AiContextBefore], out var linesBefore)
-                    ? linesBefore
-                    : 0;
-                var contextAfter = int.TryParse(settings[SettingKeys.Translation.AiContextAfter], out var linesAfter)
-                    ? linesAfter
-                    : 0;
-                var useTranslatedContext = settings[SettingKeys.Translation.AiContextUseTranslated] == "true";
+                int contextBefore = options.AiContextBefore;
+                int contextAfter = options.AiContextAfter;
+                bool useTranslatedContext = options.AiContextUseTranslated;
 
                 _logger.LogInformation(
                     "Using individual line translation for {lineCount} lines from {sourceLanguage} to {targetLanguage} (context before: {contextBefore}, after: {contextAfter}, translated context: {useTranslatedContext})",
