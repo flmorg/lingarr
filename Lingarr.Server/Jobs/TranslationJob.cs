@@ -1,3 +1,4 @@
+using Lingarr.Server.Services.Subtitle;
 ﻿using Hangfire;
 using Lingarr.Contracts.Exceptions;
 using Lingarr.Contracts.Translation;
@@ -317,7 +318,10 @@ public class TranslationJob
                 targetLanguage,
                 subtitleTag);
 
-            await _subtitleService.WriteSubtitles(outputPath, translatedSubtitles, stripSubtitleFormatting);
+            using (await SubtitleFileLock.Acquire(outputPath))
+            {
+                await _subtitleService.WriteSubtitles(outputPath, translatedSubtitles, stripSubtitleFormatting);
+            }
             translationRequest.TranslatedSubtitle = outputPath;
             await _dbContext.SaveChangesAsync();
 

@@ -1,3 +1,4 @@
+using Lingarr.Server.Services.Subtitle;
 using Hangfire;
 using Lingarr.Contracts.Exceptions;
 using Lingarr.Contracts.Translation;
@@ -97,6 +98,7 @@ public class ProofreadJob
             _logger.LogInformation("ProofreadJob started for subtitle: |Green|{filePath}|/Green|",
                 request.TranslatedSubtitle);
 
+            using IDisposable fileLock = await SubtitleFileLock.Acquire(request.TranslatedSubtitle, cancellationToken);
             var sourceSubtitles = await _subtitleService.ReadSubtitles(request.SubtitleToTranslate);
             var translatedSubtitles = await _subtitleService.ReadSubtitles(request.TranslatedSubtitle);
             var sourceByPosition = sourceSubtitles

@@ -567,6 +567,7 @@ public class TranslationRequestService : ITranslationRequestService
         var stripSubtitleFormatting =
             await _settingService.GetSetting(SettingKeys.Translation.StripSubtitleFormatting) == "true";
 
+        using IDisposable fileLock = await SubtitleFileLock.Acquire(translationRequest.TranslatedSubtitle);
         var translatedSubtitles = await _subtitleService.ReadSubtitles(translationRequest.TranslatedSubtitle);
         var target = translatedSubtitles.FirstOrDefault(subtitle => subtitle.Position == applyRequest.Position);
         if (target == null)
