@@ -248,16 +248,10 @@ public class SubtitleService : ISubtitleService
 
         try
         {
-<<<<<<< HEAD
-            var parser = CreateParser(filePath);
+            ISubtitleParser parser = CreateParser(filePath);
             byte[] bytes = File.ReadAllBytes(filePath);
             using MemoryStream stream = new MemoryStream(bytes);
             return ValidateSubtitleStream(stream, SubtitleEncodingDetector.Detect(bytes), options, parser);
-=======
-            ISubtitleParser parser = CreateParser(filePath);
-            using FileStream stream = File.OpenRead(filePath);
-            return ValidateSubtitleStream(stream, Encoding.UTF8, options, parser);
->>>>>>> c0850cf (changed validation to report failure reasons)
         }
         catch (Exception ex)
         {
