@@ -183,8 +183,6 @@ public class TranslationJob
             {
                 throw new TranslationException($"No usable translation services configured: [{string.Join(", ", instances.Select(instance => instance.Name))}]");
             }
-            var serviceType = instances[0].Provider;
-            var translationService = services[0].Service;
             var translator = new SubtitleTranslationService(services, _logger, _progressService, useTranslatedContext);
             var subtitles = await _subtitleService.ReadSubtitles(request.SubtitleToTranslate);
 
@@ -257,6 +255,10 @@ public class TranslationJob
             {
                 translatedSubtitles = _subtitleService.FixOverlappingSubtitles(translatedSubtitles);
             }
+
+            TranslationServiceEntry usedService = translator.GetMostUsedService();
+            string serviceType = usedService.Name;
+            ITranslationService translationService = usedService.Service;
 
             if (addTranslatorInfo)
             {

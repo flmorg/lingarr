@@ -87,6 +87,19 @@ public class SubtitleTranslationService
         _mergeStackedLines = mergeStackedLines;
     }
 
+    public TranslationServiceEntry GetMostUsedService()
+    {
+        string? name = _translationByPosition.Values
+            .GroupBy(entry => entry.Service)
+            .OrderByDescending(group => group.Count())
+            .Select(group => group.Key)
+            .FirstOrDefault();
+
+        return name == null
+            ? _services[0]
+            : _services.FirstOrDefault(entry => entry.Name == name, _services[0]);
+    }
+
     private readonly record struct TranslationCandidate(TranslationServiceEntry Entry, LanguagePair Pair, int ChainIndex);
 
     /// <summary>
