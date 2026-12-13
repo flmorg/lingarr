@@ -543,6 +543,7 @@ public class TranslationRequestService : ITranslationRequestService
         translationRequest.StackTrace = null;
         translationRequest.JobType = TranslationJobType.Proofread;
         await _dbContext.SaveChangesAsync();
+        await _eventService.LogEvent(translationRequest.Id, TranslationStatus.Pending, "Proofread queued");
 
         var jobId = await EnqueueJob<ProofreadJob>(translationRequest, job =>
             job.Execute(translationRequest, CancellationToken.None));

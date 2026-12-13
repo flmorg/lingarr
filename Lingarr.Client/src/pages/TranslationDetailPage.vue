@@ -59,14 +59,16 @@
                                 {{ formatDateTime(detail.completedAt) }}
                             </div>
                         </div>
-                        <div v-if="runs.length > 0">
-                            <span class="font-semibold">Took</span>
-                            <div class="mt-1 text-sm">{{ formatDuration(totalRunTime) }}</div>
-                        </div>
-                        <div v-if="runs.length > 0 && runs[0].waited !== null">
-                            <span class="font-semibold">Waited</span>
-                            <div class="mt-1 text-sm">{{ formatDuration(runs[0].waited) }}</div>
-                        </div>
+                        <template v-for="phase in phases" :key="phase.kind">
+                            <div>
+                                <span class="font-semibold">{{ phase.kind }} took</span>
+                                <div class="mt-1 text-sm">{{ formatDuration(phase.took) }}</div>
+                            </div>
+                            <div v-if="phase.waited !== null">
+                                <span class="font-semibold">{{ phase.kind }} waited</span>
+                                <div class="mt-1 text-sm">{{ formatDuration(phase.waited) }}</div>
+                            </div>
+                        </template>
                         <div v-if="detail.subtitleToTranslate" class="col-span-2">
                             <span class="font-semibold">Subtitle Path</span>
                             <div class="mt-1 text-sm break-all">
@@ -362,7 +364,19 @@ const runs = computed((): IRun[] => {
     return result
 })
 
-const totalRunTime = computed(() => runs.value.reduce((total, run) => total + run.duration, 0))
+const phases = computed(() =>
+    [TRANSLATION_JOB_TYPE.TRANSLATION, TRANSLATION_JOB_TYPE.PROOFREAD]
+        .map((kind) => {
+            const kindRuns = runs.value.filter((run) => run.kind === kind)
+            return {
+                kind,
+                count: kindRuns.length,
+                took: kindRuns.reduce((total, run) => total + run.duration, 0),
+                waited: kindRuns[0]?.waited ?? null
+            }
+        })
+        .filter((phase) => phase.count > 0)
+)
 
 const reversedLines = computed(() => (detail.value ? [...detail.value.lines].reverse() : []))
 
