@@ -20,6 +20,7 @@ import {
     IReorderTranslationServicesRequest,
     ISetTranslationServiceSettingRequest,
     ITranslationServiceInstance,
+    ITranslationServiceTestResult,
     IUpdateTranslationServiceRequest
 } from '@/ts'
 
@@ -170,4 +171,5 @@ export interface ITranslationServiceService {
     getSettings(id: number): Promise<Record<string, string>>
     setSetting(id: number, request: ISetTranslationServiceSettingRequest): Promise<void>
     removeSetting(id: number, key: string): Promise<void>
+    test(id: number): Promise<ITranslationServiceTestResult>
 }

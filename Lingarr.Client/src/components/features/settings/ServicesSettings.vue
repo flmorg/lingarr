@@ -14,7 +14,7 @@
                     <li
                         v-for="(service, index) in translationServiceStore.getServices"
                         :key="service.id"
-                        class="flex items-center gap-3 rounded-md border p-3"
+                        class="flex flex-wrap items-center gap-3 rounded-md border p-3"
                         :class="
                             service.id === configuringId
                                 ? 'border-accent bg-accent/10'
@@ -31,6 +31,15 @@
                                 {{ providerLabel(service.provider) }}
                             </div>
                         </div>
+                        <button
+                            type="button"
+                            class="text-primary-content hover:text-primary-content/50 focus-visible:ring-accent cursor-pointer rounded px-2 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-30"
+                            :disabled="testingId === service.id"
+                            title="Test service"
+                            aria-label="Test service"
+                            @click="testService(service.id)">
+                            {{ testingId === service.id ? 'Testing...' : 'Test' }}
+                        </button>
                         <button
                             type="button"
                             class="text-primary-content hover:text-primary-content/50 focus-visible:ring-accent cursor-pointer rounded p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-30"
@@ -68,6 +77,19 @@
                             @click="removeRow(service.id)">
                             <TrashIcon class="h-4 w-4" />
                         </button>
+                        <div
+                            v-if="testResults[service.id]"
+                            class="basis-full text-sm"
+                            :class="testResults[service.id].success ? 'text-green-500' : 'text-red-500'"
+                            role="status">
+                            <template v-if="testResults[service.id].success">
+                                "{{ testResults[service.id].translatedText }}" in
+                                {{ testResults[service.id].latencyMs }} ms
+                            </template>
+                            <template v-else>
+                                {{ testResults[service.id].error }}
+                            </template>
+                        </div>
                     </li>
                     <li v-if="providerOptions.length > 0">
                         <div v-if="isAdding" class="max-w-xs">
@@ -144,7 +166,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTranslationServiceStore } from '@/store/translationService'
-import { INPUT_VALIDATION_TYPE, IPluginManifest } from '@/ts'
+import { INPUT_VALIDATION_TYPE, IPluginManifest, ITranslationServiceTestResult } from '@/ts'
 import servicesApi from '@/services'
 import CardComponent from '@/components/common/CardComponent.vue'
 import SelectComponent from '@/components/common/SelectComponent.vue'
@@ -170,6 +192,8 @@ const configuringId = ref<number | null>(null)
 const isAdding = ref(false)
 const isNameValid = ref(true)
 const errorMessage = ref<string | null>(null)
+const testingId = ref<number | null>(null)
+const testResults = ref<Record<number, ITranslationServiceTestResult>>({})
 
 const configuringService = computed(() =>
     configuringId.value === null
@@ -215,6 +239,23 @@ async function runAction(action: () => Promise<void>): Promise<void> {
     } catch (error) {
         const response = error as { data?: { message?: string } } | undefined
         errorMessage.value = response?.data?.message ?? 'The request failed. Please try again.'
+    }
+}
+
+async function testService(id: number): Promise<void> {
+    testingId.value = id
+    try {
+        testResults.value[id] = await servicesApi.translationService.test(id)
+    } catch (error) {
+        const response = error as { data?: { message?: string } } | undefined
+        testResults.value[id] = {
+            success: false,
+            translatedText: null,
+            latencyMs: 0,
+            error: response?.data?.message ?? 'The test request failed.'
+        }
+    } finally {
+        testingId.value = null
     }
 }
 

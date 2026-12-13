@@ -22,3 +22,10 @@ export interface ISetTranslationServiceSettingRequest {
     key: string
     value: string
 }
+
+export interface ITranslationServiceTestResult {
+    success: boolean
+    translatedText: string | null
+    latencyMs: number
+    error: string | null
+}

@@ -4,6 +4,7 @@ import {
     IReorderTranslationServicesRequest,
     ISetTranslationServiceSettingRequest,
     ITranslationServiceInstance,
+    ITranslationServiceTestResult,
     ITranslationServiceService,
     IUpdateTranslationServiceRequest
 } from '@/ts'
@@ -97,6 +98,17 @@ const service = (
             http.delete(`${resource}/${id}/settings/${key}`)
                 .then(() => {
                     resolve()
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
+    },
+    test(id: number): Promise<ITranslationServiceTestResult> {
+        return new Promise((resolve, reject) => {
+            http.post(`${resource}/${id}/test`)
+                .then((response: AxiosResponse<ITranslationServiceTestResult>) => {
+                    resolve(response.data)
                 })
                 .catch((error: AxiosError) => {
                     reject(error.response)

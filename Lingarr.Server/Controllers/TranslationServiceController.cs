@@ -12,10 +12,14 @@ namespace Lingarr.Server.Controllers;
 public class TranslationServiceController : ControllerBase
 {
     private readonly ITranslationServiceInstanceService _translationServiceInstanceService;
+    private readonly ITranslationServiceTester _translationServiceTester;
 
-    public TranslationServiceController(ITranslationServiceInstanceService translationServiceInstanceService)
+    public TranslationServiceController(
+        ITranslationServiceInstanceService translationServiceInstanceService,
+        ITranslationServiceTester translationServiceTester)
     {
         _translationServiceInstanceService = translationServiceInstanceService;
+        _translationServiceTester = translationServiceTester;
     }
 
     /// <summary>
@@ -166,6 +170,23 @@ public class TranslationServiceController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Translates a sample line with this translation service only and reports the result and latency.
+    /// </summary>
+    [HttpPost("{id:int}/test")]
+    public async Task<ActionResult<TranslationServiceTestResponse>> TestTranslationService(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var result = await _translationServiceTester.Test(id, cancellationToken);
+        if (result is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(result);
     }
 
     private static TranslationServiceResponse BuildResponse(TranslationServiceInstance instance)
