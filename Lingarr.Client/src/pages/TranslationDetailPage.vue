@@ -126,6 +126,14 @@
                                 Re-translate selected ({{ selectedPositions.size }})
                             </ButtonComponent>
                             <ButtonComponent
+                                variant="secondary"
+                                size="xs"
+                                :disabled="untranslatedPositions.length === 0"
+                                :loading="retranslating"
+                                @click="retranslatePositions(untranslatedPositions)">
+                                Fix untranslated lines ({{ untranslatedPositions.length }})
+                            </ButtonComponent>
+                            <ButtonComponent
                                 v-if="selectedPositions.size > 0"
                                 variant="ghost"
                                 size="xs"
@@ -331,6 +339,7 @@ import {
 } from '@/ts'
 import { useSignalR } from '@/composables/useSignalR'
 import { formatDateTime, formatDuration } from '@/utils/date'
+import { isUntranslated } from '@/utils/untranslatedLines'
 import { formatCueTime } from '@/utils/cueTime'
 import { buildPhases, buildRuns } from '@/utils/translationRuns'
 import { DIFF_PART, DiffPartType, IDiffPart, diffWords } from '@/utils/wordDiff'
@@ -404,6 +413,12 @@ const retranslatable = computed(
         (detail.value?.status === TRANSLATION_STATUS.COMPLETED ||
             detail.value?.status === TRANSLATION_STATUS.FAILED) &&
         !!detail.value?.translatedSubtitle
+)
+
+const untranslatedPositions = computed(() =>
+    (detail.value?.lines ?? [])
+        .filter((line) => isUntranslated(line.source, line.target))
+        .map((line) => line.position)
 )
 
 const selectedPositions = reactive(new Set<number>())

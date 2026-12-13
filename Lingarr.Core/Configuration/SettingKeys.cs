@@ -99,6 +99,7 @@ public static class SettingKeys
         public const string ProofreadUserPrompt = "proofread_user_prompt";
         public const string ProofreadMode = "proofread_mode";
         public const string ProofreadAfterTranslation = "proofread_after_translation";
+        public const string AutoHealUntranslatedLines = "auto_heal_untranslated_lines";
         public const string ProofreadDictionaryPath = "proofread_dictionary_path";
         public const string ProofreadAllowedWords = "proofread_allowed_words";
         public const string AiContextBefore = "ai_context_before";

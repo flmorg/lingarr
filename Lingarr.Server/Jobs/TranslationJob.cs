@@ -35,6 +35,7 @@ public class TranslationJob
     private readonly ITranslationRequestService _translationRequestService;
     private readonly ITranslationRequestEventService _eventService;
     private readonly ITranslationQueueService _translationQueueService;
+    private readonly IRetranslationService _retranslationService;
 
     public TranslationJob(
         ILogger<TranslationJob> logger,
@@ -48,7 +49,8 @@ public class TranslationJob
         ITranslationServiceInstanceService translationServiceInstanceService,
         ITranslationRequestService translationRequestService,
         ITranslationRequestEventService eventService,
-        ITranslationQueueService translationQueueService)
+        ITranslationQueueService translationQueueService,
+        IRetranslationService retranslationService)
     {
         _logger = logger;
         _settings = settings;
@@ -62,6 +64,7 @@ public class TranslationJob
         _translationRequestService = translationRequestService;
         _eventService = eventService;
         _translationQueueService = translationQueueService;
+        _retranslationService = retranslationService;
     }
 
     [AutomaticRetry(Attempts = 0)]
@@ -318,7 +321,10 @@ public class TranslationJob
             await WriteSubtitles(request, translatedSubtitles, stripSubtitleFormatting, subtitleTag, removeLanguageTag,
                 outputPattern);
             await HandleCompletion(jobName, request, cancellationToken);
-            await QueueProofread(request);
+            if (!await QueueAutoHeal(request))
+            {
+                await QueueProofread(request);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -381,6 +387,26 @@ public class TranslationJob
         await _translationRequestService.UpdateActiveCount();
         await _progressService.Emit(translationRequest, 100);
         await _scheduleService.UpdateJobState(jobName, JobStatus.Succeeded.GetDisplayName());
+    }
+
+    private async Task<bool> QueueAutoHeal(TranslationRequest translationRequest)
+    {
+        if (await _settings.GetSetting(SettingKeys.Translation.AutoHealUntranslatedLines) != "true")
+        {
+            return false;
+        }
+
+        try
+        {
+            bool proofreadAfter = await _settings.GetSetting(SettingKeys.Translation.ProofreadAfterTranslation) == "true";
+            return await _retranslationService.QueueUntranslated(translationRequest.Id, proofreadAfter);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Could not queue re-translate for translation request {RequestId}",
+                translationRequest.Id);
+            return false;
+        }
     }
 
     private async Task QueueProofread(TranslationRequest translationRequest)
