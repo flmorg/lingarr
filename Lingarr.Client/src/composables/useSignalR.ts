@@ -11,6 +11,7 @@ export const createSignalRStore = (): SignalRStore => {
     })
 
     const connectionPromises = new Map<string, Promise<void>>()
+    const reconnectCallbacks = new Map<string, Set<() => void>>()
 
     const connect = async (hubName: string, url: string): Promise<Hub> => {
         if (!state.hubs[hubName]) {
@@ -25,6 +26,8 @@ export const createSignalRStore = (): SignalRStore => {
                     state.hubs[hubName] = {
                         connection,
                         isConnected: false,
+                        hasConnected: false,
+                        joinedGroups: [],
                         lastError: null
                     }
 
@@ -32,8 +35,20 @@ export const createSignalRStore = (): SignalRStore => {
                         state.hubs[hubName].isConnected = false
                     })
 
-                    connection.onreconnected(() => {
-                        state.hubs[hubName].isConnected = true
+                    connection.onreconnected(async () => {
+                        const hub = state.hubs[hubName]
+                        hub.isConnected = true
+                        for (const group of hub.joinedGroups) {
+                            try {
+                                await connection.invoke('JoinGroup', { group })
+                            } catch (err) {
+                                console.error(
+                                    `Error rejoining group ${group} in hub ${hubName}:`,
+                                    err
+                                )
+                            }
+                        }
+                        reconnectCallbacks.get(hubName)?.forEach((callback) => callback())
                     })
 
                     connection.onclose(() => {
@@ -43,6 +58,7 @@ export const createSignalRStore = (): SignalRStore => {
                     try {
                         await connection.start()
                         state.hubs[hubName].isConnected = true
+                        state.hubs[hubName].hasConnected = true
                     } catch (error) {
                         state.hubs[hubName].lastError = error as Error
                         console.error(`SignalR ${hubName} Connection Error:`, error)
@@ -64,6 +80,9 @@ export const createSignalRStore = (): SignalRStore => {
                 if (hubConnection.connection) {
                     try {
                         await hubConnection.connection.invoke('JoinGroup', groupName)
+                        if (!hubConnection.joinedGroups.includes(groupName.group)) {
+                            hubConnection.joinedGroups.push(groupName.group)
+                        }
                     } catch (err) {
                         console.error(
                             `Error joining group ${groupName.group} in hub ${hubName}:`,
@@ -76,6 +95,9 @@ export const createSignalRStore = (): SignalRStore => {
                 if (hubConnection.connection) {
                     try {
                         await hubConnection.connection.invoke('LeaveGroup', groupName)
+                        hubConnection.joinedGroups = hubConnection.joinedGroups.filter(
+                            (group) => group !== groupName.group
+                        )
                     } catch (err) {
                         console.error(
                             `Error leaving group ${groupName.group} in hub ${hubName}:`,
@@ -102,6 +124,15 @@ export const createSignalRStore = (): SignalRStore => {
                 if (hubConnection.connection) {
                     hubConnection.connection.off(event, callback)
                 }
+            },
+            onReconnected: (callback: () => void): void => {
+                if (!reconnectCallbacks.has(hubName)) {
+                    reconnectCallbacks.set(hubName, new Set())
+                }
+                reconnectCallbacks.get(hubName)!.add(callback)
+            },
+            offReconnected: (callback: () => void): void => {
+                reconnectCallbacks.get(hubName)?.delete(callback)
             }
         }
     }

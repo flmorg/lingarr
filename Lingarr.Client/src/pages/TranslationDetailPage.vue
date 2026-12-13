@@ -549,7 +549,7 @@ function dismissProofread(line: ISubtitleLineComparison) {
     delete proofreadState[line.position]
 }
 
-onMounted(async () => {
+const loadDetail = async () => {
     try {
         detail.value = await services.translationRequest.get<ITranslationRequestDetail>(
             Number(props.id)
@@ -563,6 +563,10 @@ onMounted(async () => {
     } finally {
         loading.value = false
     }
+}
+
+onMounted(async () => {
+    await loadDetail()
 
     clock = setInterval(() => {
         if (runs.value.some((run) => !run.end)) {
@@ -580,6 +584,7 @@ onMounted(async () => {
     hubConnection.value.on('RequestProgress', handleProgress)
     hubConnection.value.on('LineTranslated', handleLineTranslated)
     hubConnection.value.on('LineProofread', handleLineProofread)
+    hubConnection.value.onReconnected(loadDetail)
 })
 
 onUnmounted(async () => {
@@ -587,5 +592,6 @@ onUnmounted(async () => {
     hubConnection.value?.off('RequestProgress', handleProgress)
     hubConnection.value?.off('LineTranslated', handleLineTranslated)
     hubConnection.value?.off('LineProofread', handleLineProofread)
+    hubConnection.value?.offReconnected(loadDetail)
 })
 </script>

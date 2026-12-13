@@ -231,6 +231,10 @@ async function handleAction(translationRequest: ITranslationRequest, action: TRA
     }
 }
 
+const refetch = () => {
+    translationRequestStore.fetch()
+}
+
 onMounted(async () => {
     await translationRequestStore.fetch()
     await translationRequestStore.fetchProofreadStatus()
@@ -241,10 +245,12 @@ onMounted(async () => {
 
     await hubConnection.value.joinGroup({ group: 'TranslationRequests' })
     hubConnection.value.on('RequestProgress', translationRequestStore.updateProgress)
+    hubConnection.value.onReconnected(refetch)
 })
 
 onUnmounted(async () => {
     hubConnection.value?.off('RequestProgress', translationRequestStore.updateProgress)
+    hubConnection.value?.offReconnected(refetch)
 })
 
 const isSelectMode = ref(false)

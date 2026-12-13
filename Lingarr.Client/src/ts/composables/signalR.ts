@@ -19,6 +19,8 @@ export interface SignalRState {
 interface HubConnection {
     connection: SignalRHubConnection
     isConnected: boolean
+    hasConnected: boolean
+    joinedGroups: string[]
     lastError: Error | null
 }
 
@@ -38,4 +40,6 @@ export interface Hub {
     send: (event: string, ...args: unknown[]) => Promise<void>
     on<K extends keyof EventCallbacks>(event: K, callback: EventCallbacks[K]): void
     off<K extends keyof EventCallbacks>(event: K, callback: EventCallbacks[K]): void
+    onReconnected: (callback: () => void) => void
+    offReconnected: (callback: () => void) => void
 }
