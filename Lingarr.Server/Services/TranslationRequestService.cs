@@ -480,7 +480,12 @@ public class TranslationRequestService : ITranslationRequestService
         {
             return null;
         }
-        
+
+        if (translationRequest.Status is TranslationStatus.Pending or TranslationStatus.InProgress)
+        {
+            await CancelTranslationRequest(translationRequest);
+        }
+
         await ClearMediaHash(translationRequest);
         _dbContext.TranslationRequests.Remove(translationRequest);
         await _dbContext.SaveChangesAsync();
