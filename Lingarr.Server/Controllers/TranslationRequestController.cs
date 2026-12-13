@@ -16,13 +16,16 @@ public class TranslationRequestController : ControllerBase
 {
     private readonly ITranslationRequestService _translationRequestService;
     private readonly ITranslationQueueService _translationQueueService;
+    private readonly IRetranslationService _retranslationService;
 
     public TranslationRequestController(
         ITranslationRequestService translationRequestService,
-        ITranslationQueueService translationQueueService)
+        ITranslationQueueService translationQueueService,
+        IRetranslationService retranslationService)
     {
         _translationRequestService = translationRequestService;
         _translationQueueService = translationQueueService;
+        _retranslationService = retranslationService;
     }
 
     /// <summary>
@@ -298,5 +301,31 @@ public class TranslationRequestController : ControllerBase
         {
             return Conflict(exception.Message);
         }
+    }
+
+    /// <summary>
+    /// Translates selected lines of a completed translation request again.
+    /// </summary>
+    /// <param name="id">The ID of the translation request</param>
+    /// <param name="retranslateRequest">The subtitle positions to translate again</param>
+    /// <response code="200">Returns a message describing the queued job</response>
+    /// <response code="400">If no positions were given</response>
+    /// <response code="409">If the request does not allow re-translating</response>
+    /// <returns>ActionResult containing the queue result message</returns>
+    [HttpPost("{id}/retranslate")]
+    public async Task<ActionResult<string>> Retranslate(int id, [FromBody] RetranslateRequest retranslateRequest)
+    {
+        if (retranslateRequest.Positions.Count == 0)
+        {
+            return BadRequest("Select at least one line.");
+        }
+
+        string? result = await _retranslationService.Queue(id, retranslateRequest.Positions);
+        if (result == null)
+        {
+            return Conflict("Lines can only be translated again for a completed request with a translated subtitle.");
+        }
+
+        return Ok(result);
     }
 }

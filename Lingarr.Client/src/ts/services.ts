@@ -150,6 +150,7 @@ export interface ITranslationRequestService {
     resume<T>(translationRequest: ITranslationRequest): Promise<T>
     proofread<T>(translationRequest: ITranslationRequest): Promise<T>
     applyProofreadLine<T>(request: IProofreadLineApplyRequest): Promise<T>
+    retranslate<T>(id: number, positions: number[]): Promise<T>
 }
 
 export interface IScheduleService {

@@ -25,6 +25,7 @@ using Lingarr.Server.Services;
 using Lingarr.Server.Services.Integration;
 using Lingarr.Server.Services.Plugins;
 using Lingarr.Server.Services.Plugins.Manifests;
+using Lingarr.Server.Services.Retranslation;
 using Lingarr.Server.Services.Subtitle;
 using Lingarr.Server.Services.Sync;
 using Lingarr.Server.Services.Translation;
@@ -194,6 +195,7 @@ public static class ServiceCollectionExtensions
         builder.Services.AddScoped<ITranslationRequestService, TranslationRequestService>();
         builder.Services.AddScoped<ITranslationQueueService, TranslationQueueService>();
         builder.Services.AddScoped<ITranslationRequestEventService, TranslationRequestEventService>();
+        builder.Services.AddScoped<IRetranslationService, RetranslationService>();
         builder.Services.AddScoped<IMediaSubtitleProcessor, MediaSubtitleProcessor>();
 
         // Register subtitle services

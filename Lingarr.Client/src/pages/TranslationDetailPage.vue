@@ -115,10 +115,33 @@
 
             <CardComponent v-if="reversedLines.length > 0" :title="linesTitle">
                 <template #content>
-                    <div class="mb-2 flex justify-end">
+                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <div v-if="retranslatable" class="flex items-center gap-2">
+                            <ButtonComponent
+                                variant="secondary"
+                                size="xs"
+                                :disabled="selectedPositions.size === 0"
+                                :loading="retranslating"
+                                @click="retranslateSelected">
+                                Re-translate selected ({{ selectedPositions.size }})
+                            </ButtonComponent>
+                            <ButtonComponent
+                                v-if="selectedPositions.size > 0"
+                                variant="ghost"
+                                size="xs"
+                                @click="selectedPositions.clear()">
+                                Clear selection
+                            </ButtonComponent>
+                        </div>
                         <ToggleButton v-model="onlyChangedLines" size="small">
                             <span class="text-sm">Only changed lines</span>
                         </ToggleButton>
+                    </div>
+                    <div
+                        v-if="retranslateMessage"
+                        class="mb-2 text-sm"
+                        :class="retranslateFailed ? 'text-red-400' : 'text-primary-content/70'">
+                        {{ retranslateMessage }}
                     </div>
                     <div class="border-accent hidden border-b font-bold md:grid md:grid-cols-12">
                         <div class="col-span-1 px-4 py-2 text-sm">#</div>
@@ -138,7 +161,12 @@
                                       ? 'bg-accent/5'
                                       : ''
                             ">
-                            <div class="text-primary-content px-4 py-2 text-xs md:col-span-1">
+                            <div
+                                class="text-primary-content flex items-center gap-2 px-4 py-2 text-xs md:col-span-1">
+                                <CheckboxComponent
+                                    v-if="retranslatable"
+                                    :model-value="selectedPositions.has(line.position)"
+                                    @click="(event: MouseEvent) => toggleSelected(line, event)" />
                                 {{ line.position }}
                             </div>
                             <div class="text-primary-content px-4 py-2 text-sm md:col-span-4">
@@ -314,6 +342,7 @@ import BadgeComponent from '@/components/common/BadgeComponent.vue'
 import ButtonComponent from '@/components/common/ButtonComponent.vue'
 import CardComponent from '@/components/common/CardComponent.vue'
 import ToggleButton from '@/components/common/ToggleButton.vue'
+import CheckboxComponent from '@/components/common/CheckboxComponent.vue'
 import TextAreaComponent from '@/components/common/TextAreaComponent.vue'
 import LoaderCircleIcon from '@/components/icons/LoaderCircleIcon.vue'
 import ArrowLeft from '@/components/icons/ArrowLeft.vue'
@@ -369,6 +398,64 @@ const editable = computed(
     () =>
         detail.value?.status === TRANSLATION_STATUS.COMPLETED && !!detail.value?.translatedSubtitle
 )
+
+const retranslatable = computed(
+    () =>
+        (detail.value?.status === TRANSLATION_STATUS.COMPLETED ||
+            detail.value?.status === TRANSLATION_STATUS.FAILED) &&
+        !!detail.value?.translatedSubtitle
+)
+
+const selectedPositions = reactive(new Set<number>())
+const retranslating = ref(false)
+const retranslateMessage = ref('')
+const retranslateFailed = ref(false)
+let lastSelectedPosition: number | null = null
+
+function toggleSelected(line: ISubtitleLineComparison, event: MouseEvent) {
+    const select = !selectedPositions.has(line.position)
+    const ordered = visibleLines.value
+    const anchor = ordered.findIndex((entry) => entry.position === lastSelectedPosition)
+    const current = ordered.findIndex((entry) => entry.position === line.position)
+    const range =
+        event.shiftKey && anchor !== -1
+            ? ordered.slice(Math.min(anchor, current), Math.max(anchor, current) + 1)
+            : [line]
+    for (const entry of range) {
+        if (select) {
+            selectedPositions.add(entry.position)
+        } else {
+            selectedPositions.delete(entry.position)
+        }
+    }
+    lastSelectedPosition = line.position
+}
+
+async function retranslatePositions(positions: number[]) {
+    if (!detail.value || positions.length === 0) {
+        return
+    }
+    retranslating.value = true
+    retranslateMessage.value = ''
+    retranslateFailed.value = false
+    try {
+        await services.translationRequest.retranslate<string>(detail.value.id, positions)
+        selectedPositions.clear()
+        detail.value.status = TRANSLATION_STATUS.PENDING
+        await refreshEvents()
+    } catch (error) {
+        const response = error as { data?: unknown } | undefined
+        retranslateFailed.value = true
+        retranslateMessage.value =
+            typeof response?.data === 'string' ? response.data : 'Could not queue the re-translate'
+    } finally {
+        retranslating.value = false
+    }
+}
+
+function retranslateSelected() {
+    return retranslatePositions([...selectedPositions])
+}
 
 const proofreadable = computed(() => editable.value && translationRequestStore.proofreadSupported)
 
@@ -447,12 +534,21 @@ const handleProgress = (requestProgress: IRequestProgress) => {
 
 const handleLineTranslated = (line: ILineTranslated) => {
     if (detail.value && line.id === detail.value.id) {
-        detail.value.lines.push({
-            position: line.position,
-            source: line.source,
-            target: line.target,
-            service: line.service ?? null
-        })
+        const existing = detail.value.lines.find((entry) => entry.position === line.position)
+        if (existing) {
+            existing.source = line.source
+            existing.target = line.target
+            existing.service = line.service ?? null
+            existing.proofreadChanged = false
+            existing.previousTarget = null
+        } else {
+            detail.value.lines.push({
+                position: line.position,
+                source: line.source,
+                target: line.target,
+                service: line.service ?? null
+            })
+        }
         latestPosition.value = line.position
     }
 }

@@ -172,6 +172,17 @@ const service = (
                     reject(error.response)
                 })
         })
+    },
+    retranslate<T>(id: number, positions: number[]): Promise<T> {
+        return new Promise((resolve, reject) => {
+            http.post(`${resource}/${id}/retranslate`, { positions })
+                .then((response: AxiosResponse<T>) => {
+                    resolve(response.data)
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
     }
 })
 
