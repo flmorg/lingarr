@@ -1,13 +1,13 @@
 ﻿using Hangfire;
 using Lingarr.Core.Configuration;
 using Lingarr.Core.Data;
+using Lingarr.Core.Entities;
 using Lingarr.Core.Enum;
 using Lingarr.Core.Interfaces;
 using Lingarr.Server.Filters;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.OpenApi.Extensions;
 
 namespace Lingarr.Server.Jobs;
@@ -19,28 +19,23 @@ public class AutomatedTranslationJob
     private readonly IMediaSubtitleProcessor _mediaSubtitleProcessor;
     private readonly ISettingService _settingService;
     private readonly IScheduleService _scheduleService;
-    private readonly IMemoryCache _memoryCache;
     private int _maxTranslationsPerRun = 10;
     private TimeSpan _defaultMovieAgeThreshold;
     private TimeSpan _defaultShowAgeThreshold;
-
-    private const string MovieProcessingIndexKey = "Automation:MovieProcessingIndex";
-    private const string ShowProcessingIndexKey = "Automation:ShowProcessingIndex";
+    private Dictionary<string, string[]> _directoryListings = new();
 
     public AutomatedTranslationJob(
         LingarrDbContext dbContext,
         ILogger<AutomatedTranslationJob> logger,
         IMediaSubtitleProcessor mediaSubtitleProcessor,
         IScheduleService scheduleService,
-        ISettingService settingService,
-        IMemoryCache memoryCache)
+        ISettingService settingService)
     {
         _dbContext = dbContext;
         _logger = logger;
         _settingService = settingService;
         _scheduleService = scheduleService;
         _mediaSubtitleProcessor = mediaSubtitleProcessor;
-        _memoryCache = memoryCache;
     }
 
     [DisableConcurrentExecution(timeoutInSeconds: 10 * 60)]
@@ -160,7 +155,7 @@ public class AutomatedTranslationJob
         
         // Instead of a random selection based on updatedAt, we will use a cycle so that all shows are processed.
         // Hopefully, this will prevent some shows from not being processed at all.
-        var currentIndex = GetProcessingIndex(MovieProcessingIndexKey);
+        var currentIndex = await GetProcessingIndex(SettingKeys.Automation.MovieProcessingIndex);
         if (currentIndex >= movies.Count)
         {
             currentIndex = 0;
@@ -217,7 +212,7 @@ public class AutomatedTranslationJob
         }
 
         var newIndex = index % movies.Count;
-        SetProcessingIndex(MovieProcessingIndexKey, newIndex);
+        await SetProcessingIndex(SettingKeys.Automation.MovieProcessingIndex, newIndex);
 
         return translationsInitiated;
     }
@@ -230,13 +225,14 @@ public class AutomatedTranslationJob
             .Where(show => show.IncludeInTranslation)
             .ToListAsync();
 
+        List<int> showIds = shows.Select(show => show.Id).ToList();
         var seasons = await _dbContext.Seasons
-            .Where(season => shows.Select(s => s.Id).Contains(season.ShowId) && season.IncludeInTranslation)
+            .Where(season => showIds.Contains(season.ShowId) && season.IncludeInTranslation)
             .ToListAsync();
 
+        List<int> seasonIds = seasons.Select(season => season.Id).ToList();
         var episodes = await _dbContext.Episodes
-            .Where(episode =>
-                seasons.Select(s => s.Id).Contains(episode.SeasonId) && episode.IncludeInTranslation)
+            .Where(episode => seasonIds.Contains(episode.SeasonId) && episode.IncludeInTranslation)
             .OrderBy(e => e.Id)
             .ToListAsync();
 
@@ -248,7 +244,7 @@ public class AutomatedTranslationJob
 
         // Instead of a random selection based on updatedAt, we will use a cycle so that all shows are processed.
         // Hopefully, this will prevent some shows from not being processed at all.
-        var currentIndex = GetProcessingIndex(ShowProcessingIndexKey);
+        var currentIndex = await GetProcessingIndex(SettingKeys.Automation.ShowProcessingIndex);
         if (currentIndex >= episodes.Count)
         {
             currentIndex = 0;
@@ -260,6 +256,9 @@ public class AutomatedTranslationJob
             currentIndex,
             episodes.Count);
 
+        _directoryListings = new Dictionary<string, string[]>();
+        Dictionary<int, Season> seasonsById = seasons.ToDictionary(season => season.Id);
+        Dictionary<int, Show> showsById = shows.ToDictionary(show => show.Id);
         var translationsInitiated = 0;
         var scannedEpisodes = 0;
         var episodeIndex = currentIndex;
@@ -270,8 +269,12 @@ public class AutomatedTranslationJob
 
             try
             {
-                var season = seasons.FirstOrDefault(s => s.Id == episode.SeasonId);
-                var show = shows.FirstOrDefault(s => s.Id == season?.ShowId);
+                seasonsById.TryGetValue(episode.SeasonId, out Season? season);
+                Show? show = null;
+                if (season != null)
+                {
+                    showsById.TryGetValue(season.ShowId, out show);
+                }
 
                 TimeSpan? threshold = null;
                 if (show != null && show.TranslationAgeThreshold.HasValue)
@@ -308,49 +311,47 @@ public class AutomatedTranslationJob
             }
         }
 
+        _directoryListings = new Dictionary<string, string[]>();
         var newIndex = episodeIndex % episodes.Count;
-        SetProcessingIndex(ShowProcessingIndexKey, newIndex);
+        await SetProcessingIndex(SettingKeys.Automation.ShowProcessingIndex, newIndex);
 
         return translationsInitiated;
     }
 
-    private static FileInfo? FindMediaFile(IMedia media)
+    private FileInfo? FindMediaFile(IMedia media)
     {
         if (string.IsNullOrEmpty(media.FileName) || !Directory.Exists(media.Path))
         {
             return null;
         }
 
-        var mediaFile = Directory
-            .EnumerateFiles(media.Path!, media.FileName + ".*")
-            .FirstOrDefault(file =>
-                Path.GetFileNameWithoutExtension(file) == media.FileName &&
-                !SubtitleService.SupportedExtensions.Contains(Path.GetExtension(file).ToLowerInvariant()));
+        if (!_directoryListings.TryGetValue(media.Path!, out string[]? fileNames))
+        {
+            fileNames = Directory.EnumerateFiles(media.Path!).Select(file => Path.GetFileName(file)).ToArray();
+            _directoryListings[media.Path!] = fileNames;
+        }
+
+        string? mediaFile = fileNames.FirstOrDefault(file =>
+            file.StartsWith(media.FileName + ".", StringComparison.Ordinal) &&
+            Path.GetFileNameWithoutExtension(file) == media.FileName &&
+            !SubtitleService.SupportedExtensions.Contains(Path.GetExtension(file).ToLowerInvariant()));
 
         if (mediaFile == null)
         {
             return null;
         }
 
-        return new FileInfo(mediaFile);
+        return new FileInfo(Path.Combine(media.Path!, mediaFile));
     }
 
-    private int GetProcessingIndex(string key)
+    private async Task<int> GetProcessingIndex(string key)
     {
-        if (!_memoryCache.TryGetValue(key, out int currentIndex))
-        {
-            currentIndex = 0;
-        }
+        int.TryParse(await _settingService.GetSetting(key), out int currentIndex);
         return currentIndex;
     }
-    
-    private void SetProcessingIndex(string key, int value)
+
+    private async Task SetProcessingIndex(string key, int value)
     {
-        var cacheOptions = new MemoryCacheEntryOptions
-        {
-            Priority = CacheItemPriority.NeverRemove
-        };
-        
-        _memoryCache.Set(key, value, cacheOptions);
+        await _settingService.SetSetting(key, value.ToString());
     }
 }
