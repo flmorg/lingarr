@@ -487,10 +487,14 @@ async function applyLine(
             target,
             origin
         })
-    } catch {
+    } catch (error) {
+        const response = error as { status?: number; data?: unknown } | undefined
         proofreadState[line.position] = {
             loading: false,
-            error: 'Could not apply the change'
+            error:
+                response?.status === 409 && typeof response.data === 'string'
+                    ? response.data
+                    : 'Could not apply the change'
         }
         return
     }

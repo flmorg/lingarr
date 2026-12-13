@@ -13,6 +13,17 @@ public static class SubtitleFileLock
         return new Releaser(semaphore);
     }
 
+    public static async Task<IDisposable?> TryAcquire(string path, TimeSpan timeout)
+    {
+        SemaphoreSlim semaphore = Locks.GetOrAdd(Path.GetFullPath(path), _ => new SemaphoreSlim(1, 1));
+        if (!await semaphore.WaitAsync(timeout))
+        {
+            return null;
+        }
+
+        return new Releaser(semaphore);
+    }
+
     private sealed class Releaser : IDisposable
     {
         private SemaphoreSlim? _semaphore;

@@ -1,6 +1,7 @@
 ﻿using Lingarr.Core.Entities;
 using Lingarr.Core.Enum;
 using Lingarr.Server.Attributes;
+using Lingarr.Server.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Models;
@@ -272,6 +273,7 @@ public class TranslationRequestController : ControllerBase
     /// <param name="applyRequest">The translation request id, subtitle position and revised line</param>
     /// <response code="200">Returns a message describing the applied line</response>
     /// <response code="404">If the request or the position was not found</response>
+    /// <response code="409">If a proofread holds the subtitle file</response>
     /// <returns>ActionResult containing the apply result message</returns>
     [HttpPost("proofread/line")]
     public async Task<ActionResult<string>> ApplyProofreadLine(
@@ -282,12 +284,19 @@ public class TranslationRequestController : ControllerBase
             return BadRequest("Origin is required.");
         }
 
-        var result = await _translationRequestService.ApplyProofreadLine(applyRequest);
-        if (result != null)
+        try
         {
-            return Ok(result);
-        }
+            string? result = await _translationRequestService.ApplyProofreadLine(applyRequest);
+            if (result != null)
+            {
+                return Ok(result);
+            }
 
-        return NotFound(result);
+            return NotFound(result);
+        }
+        catch (SubtitleLockedException exception)
+        {
+            return Conflict(exception.Message);
+        }
     }
 }

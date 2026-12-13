@@ -8,6 +8,7 @@ using Lingarr.Core.Data;
 using Lingarr.Core.Entities;
 using Lingarr.Core.Enum;
 using Lingarr.Core.Configuration;
+using Lingarr.Server.Exceptions;
 using Lingarr.Server.Hubs;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Interfaces.Services.Translation;
@@ -756,7 +757,15 @@ public class TranslationRequestService : ITranslationRequestService
         var stripSubtitleFormatting =
             await _settingService.GetSetting(SettingKeys.Translation.StripSubtitleFormatting) == "true";
 
-        using IDisposable fileLock = await SubtitleFileLock.Acquire(translationRequest.TranslatedSubtitle);
+        using IDisposable? fileLock = await SubtitleFileLock.TryAcquire(
+            translationRequest.TranslatedSubtitle,
+            TimeSpan.FromSeconds(2));
+        if (fileLock == null)
+        {
+            throw new SubtitleLockedException(
+                "A proofread is running for this subtitle. Try again when it finishes.");
+        }
+
         var translatedSubtitles = await _subtitleService.ReadSubtitles(translationRequest.TranslatedSubtitle);
         var target = translatedSubtitles.FirstOrDefault(subtitle => subtitle.Position == applyRequest.Position);
         if (target == null)
