@@ -11,7 +11,7 @@
                             class="cursor-pointer rounded px-2 py-1 text-xs font-medium transition"
                             :class="
                                 filterOptions.logLevels.includes(level)
-                                    ? 'bg-accent text-white'
+                                    ? 'bg-accent text-accent-content'
                                     : 'bg-secondary text-accent-content'
                             "
                             @click="toggleLevel(level)">
@@ -26,12 +26,12 @@
 
                     <div class="flex space-x-2">
                         <button
-                            class="hover:bg-accent/80 cursor-pointer rounded bg-accent px-3 py-1 text-sm font-medium text-white transition"
+                            class="hover:bg-accent/80 cursor-pointer rounded bg-accent px-3 py-1 text-sm font-medium text-accent-content transition"
                             @click="toggleLive">
                             {{ liveTail ? 'Pause Live Tail' : 'Resume Live Tail' }}
                         </button>
                         <button
-                            class="hover:bg-accent/80 cursor-pointer rounded bg-accent px-3 py-1 text-sm font-medium text-white transition"
+                            class="hover:bg-accent/80 cursor-pointer rounded bg-accent px-3 py-1 text-sm font-medium text-accent-content transition"
                             @click="exportLogs">
                             Export
                         </button>
@@ -63,7 +63,7 @@
             @scroll="handleScroll"
             class="h-[70vh] overflow-y-auto bg-primary font-mono text-sm text-accent-content">
             <div v-if="filteredLogs.length === 0" class="flex h-full items-center justify-center">
-                <div class="text-center text-gray-500">
+                <div class="text-center text-primary-content/60">
                     <div class="mb-2 text-lg">📋</div>
                     <div>Waiting for logs...</div>
                 </div>
@@ -73,7 +73,7 @@
             <div v-for="(log, index) in filteredLogs" :key="index" class="log-entry">
                 <div
                     class="hover:bg-secondary/20 border-secondary/30 grid grid-cols-12 border-b py-2 transition-colors">
-                    <div class="col-span-2 min-w-0 whitespace-nowrap px-4 text-gray-400">
+                    <div class="col-span-2 min-w-0 whitespace-nowrap px-4 text-primary-content/70">
                         {{ formatTime(log.timestamp) }}
                     </div>
                     <div class="col-span-2 min-w-0 px-4">

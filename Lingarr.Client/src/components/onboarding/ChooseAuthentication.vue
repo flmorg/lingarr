@@ -1,8 +1,8 @@
 <template>
     <div class="space-y-6">
         <div>
-            <h2 class="mb-4 text-xl font-semibold text-white">Secure your Lingarr instance</h2>
-            <p class="mb-6 text-sm text-gray-400">
+            <h2 class="mb-4 text-xl font-semibold text-primary-content">Secure your Lingarr instance</h2>
+            <p class="mb-6 text-sm text-primary-content/70">
                 Enable authentication to protect your Lingarr instance with both session-based login
                 and API key access, or continue without authentication.
             </p>
@@ -12,13 +12,13 @@
             class="rounded-lg border-2 p-6 transition-colors"
             :class="
                 enableAuth == 'true'
-                    ? 'border-gray-700 bg-gray-900'
+                    ? 'border-accent/40 bg-tertiary'
                     : 'bg-primary/10 border-primary'
             ">
             <div class="flex items-start">
                 <div class="ml-4 flex-1">
-                    <h3 class="text-lg font-semibold text-white">Enable Authentication</h3>
-                    <p class="mt-1 text-sm text-gray-400">
+                    <h3 class="text-lg font-semibold text-primary-content">Enable Authentication</h3>
+                    <p class="mt-1 text-sm text-primary-content/70">
                         Secure the web interface with username/password login and generate an API
                         access. Recommended for production use.
                     </p>

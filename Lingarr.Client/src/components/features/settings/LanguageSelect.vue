@@ -4,7 +4,7 @@
             ref="excludeClickOutside"
             class="flex min-h-12 cursor-pointer items-center justify-between rounded-md border border-accent px-4 py-2"
             @click="toggleDropdown">
-            <span v-if="selectedItems.length === 0" class="text-gray-400">Select language...</span>
+            <span v-if="selectedItems.length === 0" class="text-primary-content/70">Select language...</span>
             <div v-else class="flex flex-1 flex-wrap items-center gap-2">
                 <span
                     v-for="(item, index) in selectedItems"

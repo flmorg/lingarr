@@ -1,16 +1,16 @@
 <template>
     <div class="mb-8 flex items-center justify-center space-x-2 md:space-x-4">
         <div v-for="step in totalSteps" :key="step" class="flex items-center">
-            <div v-if="step > 1" class="h-0.5 w-8 bg-gray-700 md:w-12"></div>
+            <div v-if="step > 1" class="h-0.5 w-8 bg-secondary md:w-12"></div>
             <div class="flex items-center">
                 <div
                     class="flex h-10 w-10 items-center justify-center rounded-full"
                     :class="
-                        currentStep >= step ? 'bg-primary text-white' : 'bg-gray-700 text-gray-400'
+                        currentStep >= step ? 'bg-accent text-accent-content' : 'bg-secondary text-primary-content/70'
                     ">
                     {{ step }}
                 </div>
-                <span v-if="steps[step - 1]" class="ml-2 hidden text-sm text-gray-400 sm:inline">
+                <span v-if="steps[step - 1]" class="ml-2 hidden text-sm text-primary-content/70 sm:inline">
                     {{ steps[step - 1] }}
                 </span>
             </div>

@@ -44,7 +44,7 @@ const borderClass = computed(() => {
         case 'info':
             return 'border-blue-700/50'
         default:
-            return 'border-gray-700/50'
+            return 'border-accent/40/50'
     }
 })
 
@@ -59,7 +59,7 @@ const bgClass = computed(() => {
         case 'info':
             return 'bg-blue-900/20'
         default:
-            return 'bg-gray-900/20'
+            return 'bg-tertiary/20'
     }
 })
 
@@ -74,7 +74,7 @@ const textClass = computed(() => {
         case 'info':
             return 'text-blue-400'
         default:
-            return 'text-gray-400'
+            return 'text-primary-content/70'
     }
 })
 
@@ -89,7 +89,7 @@ const iconClass = computed(() => {
         case 'info':
             return 'text-blue-400'
         default:
-            return 'text-gray-400'
+            return 'text-primary-content/70'
     }
 })
 </script>

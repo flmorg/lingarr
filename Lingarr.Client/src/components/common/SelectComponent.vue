@@ -9,7 +9,7 @@
             class="flex cursor-pointer items-center justify-between rounded-md border border-accent"
             :class="size === 'sm' ? 'h-6 px-1.5 py-0.5 text-xs' : 'h-12 px-4 py-2'"
             @click="toggleDropdown">
-            <span v-if="!selected" class="text-gray-400">{{ placeholder }}</span>
+            <span v-if="!selected" class="text-primary-content/70">{{ placeholder }}</span>
             <span v-else-if="size === 'sm'" class="truncate">{{ displaySelectedLabel }}</span>
             <div v-else class="flex max-h-12 flex-wrap gap-2 overflow-auto">
                 <span

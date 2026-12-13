@@ -1,8 +1,8 @@
 <template>
     <div class="space-y-6">
         <div>
-            <h2 class="mb-4 text-xl font-semibold text-white">Create an account</h2>
-            <p class="mb-6 text-sm text-gray-400">
+            <h2 class="mb-4 text-xl font-semibold text-primary-content">Create an account</h2>
+            <p class="mb-6 text-sm text-primary-content/70">
                 Enter your credentials to create the administrator account.
             </p>
         </div>

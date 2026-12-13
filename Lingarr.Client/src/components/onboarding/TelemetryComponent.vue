@@ -1,8 +1,8 @@
 <template>
     <div class="space-y-6">
         <div>
-            <h2 class="mb-4 text-xl font-semibold text-white">Help Improve Lingarr</h2>
-            <p class="mb-6 text-sm text-gray-400">
+            <h2 class="mb-4 text-xl font-semibold text-primary-content">Help Improve Lingarr</h2>
+            <p class="mb-6 text-sm text-primary-content/70">
                 Share anonymous usage statistics to help us improve Lingarr.
             </p>
         </div>

@@ -12,7 +12,7 @@
                         </span>
                     </ToggleButton>
                 </div>
-                <div v-if="authEnabled === 'false'" class="text-sm text-gray-400">
+                <div v-if="authEnabled === 'false'" class="text-sm text-primary-content/70">
                     Note: At least one user must exist before authentication can be enabled.
                 </div>
             </div>

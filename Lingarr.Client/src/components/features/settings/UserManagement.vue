@@ -44,7 +44,7 @@
                                 </div>
                             </div>
                             <div
-                                class="col-span-3 hidden items-center px-4 py-2 text-sm text-gray-400 md:flex">
+                                class="col-span-3 hidden items-center px-4 py-2 text-sm text-primary-content/70 md:flex">
                                 -
                             </div>
                             <div
@@ -191,7 +191,7 @@
 
                     <div
                         if="authStore.users.length === 0 && !authStore.createUser"
-                        class="py-8 text-center text-gray-400">
+                        class="py-8 text-center text-primary-content/70">
                         No users found
                     </div>
                 </div>
