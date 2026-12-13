@@ -81,7 +81,8 @@ public class TranslationFactory : ITranslationServiceFactory
                 settingService,
                 _serviceProvider.GetRequiredService<ILogger<OpenAiService>>(),
                 languageCodeService,
-                _serviceProvider.GetRequiredService<IRequestTemplateService>()
+                _serviceProvider.GetRequiredService<IRequestTemplateService>(),
+                _serviceProvider.GetRequiredService<HttpClient>()
             ),
 
             "anthropic" => new AnthropicService(

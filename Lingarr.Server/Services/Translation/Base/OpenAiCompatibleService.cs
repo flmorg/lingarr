@@ -97,8 +97,6 @@ public abstract class OpenAiCompatibleService : BaseLanguageService, ITranslatio
                 ? timeOut
                 : 5;
             _httpClient.Timeout = TimeSpan.FromMinutes(requestTimeout);
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
-            _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
 
             _maxRetries = int.TryParse(settings[SettingKeys.Translation.MaxRetries], out int maxRetries)
                 ? maxRetries
@@ -280,15 +278,27 @@ public abstract class OpenAiCompatibleService : BaseLanguageService, ITranslatio
         throw new TranslationException("Batch translation failed after maximum retry attempts.");
     }
 
+    private static HttpRequestMessage CreateRequest(HttpMethod method, string url, string apiKey, string? bodyJson = null)
+    {
+        HttpRequestMessage request = new(method, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        if (bodyJson != null)
+        {
+            request.Content = new StringContent(bodyJson, Encoding.UTF8, "application/json");
+        }
+
+        return request;
+    }
+
     private async Task<string> CompleteWithApi(
         Dictionary<string, string> replacements,
         CancellationToken cancellationToken)
     {
         string requestUrl = $"{Endpoint}/chat/completions";
         string bodyJson = _requestTemplateService.BuildRequestBody(_requestTemplate!, replacements);
-        StringContent requestContent = new(bodyJson, Encoding.UTF8, "application/json");
-
-        HttpResponseMessage response = await _httpClient.PostAsync(requestUrl, requestContent, cancellationToken);
+        using HttpRequestMessage request = CreateRequest(HttpMethod.Post, requestUrl, _apiKey!, bodyJson);
+        HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
@@ -369,9 +379,8 @@ public abstract class OpenAiCompatibleService : BaseLanguageService, ITranslatio
             ["response_format"] = responseFormat
         });
 
-        StringContent requestContent = new(bodyJson, Encoding.UTF8, "application/json");
-
-        HttpResponseMessage response = await _httpClient.PostAsync(requestUrl, requestContent, cancellationToken);
+        using HttpRequestMessage request = CreateRequest(HttpMethod.Post, requestUrl, _apiKey!, bodyJson);
+        HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -435,12 +444,9 @@ public abstract class OpenAiCompatibleService : BaseLanguageService, ITranslatio
 
         try
         {
-            HttpClient client = new();
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-            client.DefaultRequestHeaders.Add("Accept", "application/json");
-
             string requestUrl = $"{Endpoint}/models";
-            HttpResponseMessage response = await client.GetAsync(requestUrl);
+            using HttpRequestMessage request = CreateRequest(HttpMethod.Get, requestUrl, apiKey);
+            HttpResponseMessage response = await _httpClient.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
             {

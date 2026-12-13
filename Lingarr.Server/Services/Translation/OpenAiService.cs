@@ -11,8 +11,8 @@ public class OpenAiService : OpenAiCompatibleService
         ILogger<OpenAiService> logger,
         LanguageCodeService languageCodeService,
         IRequestTemplateService requestTemplateService,
-        HttpClient? httpClient = null)
-        : base(settings, logger, languageCodeService, requestTemplateService, httpClient ?? new HttpClient())
+        HttpClient httpClient)
+        : base(settings, logger, languageCodeService, requestTemplateService, httpClient)
     {
     }
 

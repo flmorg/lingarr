@@ -62,6 +62,7 @@ public class TranslationFactoryTests : IDisposable
         services.AddSingleton<IEncryptionService>(TranslationServiceTestSetup.CreateEncryptionService());
         services.AddSingleton<LanguageCodeService>();
         services.AddSingleton(new Mock<IRequestTemplateService>().Object);
+        services.AddHttpClient();
         services.AddScoped<ITranslationServiceInstanceService, TranslationServiceInstanceService>();
 
         _serviceProvider = services.BuildServiceProvider();
