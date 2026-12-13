@@ -14,6 +14,7 @@ using Lingarr.Server.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Extensions;
 using SubtitleValidationOptions = Lingarr.Server.Models.SubtitleValidationOptions;
+using SubtitleValidationResult = Lingarr.Server.Models.SubtitleValidationResult;
 
 namespace Lingarr.Server.Jobs;
 
@@ -170,10 +171,10 @@ public class TranslationJob
                     StripSubtitleFormatting = stripSubtitleFormatting
                 };
 
-                if (!_subtitleService.ValidateSubtitle(request.SubtitleToTranslate, validationOptions))
+                SubtitleValidationResult validation = _subtitleService.ValidateSubtitle(request.SubtitleToTranslate, validationOptions);
+                if (!validation.IsValid)
                 {
-                    _logger.LogWarning("Subtitle is not valid according to configured preferences.");
-                    throw new TranslationException("Subtitle is not valid according to configured preferences.");
+                    throw new TranslationException($"Subtitle is not valid: {validation.Reason}");
                 }
             }
 

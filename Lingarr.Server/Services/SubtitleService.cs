@@ -238,29 +238,41 @@ public class SubtitleService : ISubtitleService
         };
     }
 
-    public bool ValidateSubtitle(string filePath, SubtitleValidationOptions options)
+    public SubtitleValidationResult ValidateSubtitle(string filePath, SubtitleValidationOptions options)
     {
         if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
         {
             _logger.LogWarning("Cannot validate non-existent subtitle file: {FilePath}", filePath);
-            return false;
+            return Invalid("subtitle file does not exist");
         }
 
         try
         {
+<<<<<<< HEAD
             var parser = CreateParser(filePath);
             byte[] bytes = File.ReadAllBytes(filePath);
             using MemoryStream stream = new MemoryStream(bytes);
             return ValidateSubtitleStream(stream, SubtitleEncodingDetector.Detect(bytes), options, parser);
+=======
+            ISubtitleParser parser = CreateParser(filePath);
+            using FileStream stream = File.OpenRead(filePath);
+            return ValidateSubtitleStream(stream, Encoding.UTF8, options, parser);
+>>>>>>> c0850cf (changed validation to report failure reasons)
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error validating subtitle file: {FilePath}", filePath);
-            return false;
+            return Invalid($"subtitle file could not be read: {ex.Message}");
         }
     }
 
-    private bool ValidateSubtitleStream(
+    private SubtitleValidationResult Invalid(string reason)
+    {
+        _logger.LogWarning("Subtitle validation failed: {Reason}", reason);
+        return SubtitleValidationResult.Invalid(reason);
+    }
+
+    private SubtitleValidationResult ValidateSubtitleStream(
         Stream subtitleStream,
         Encoding encoding,
         SubtitleValidationOptions options,
@@ -273,123 +285,95 @@ public class SubtitleService : ISubtitleService
                 throw new ArgumentException("Stream must be seekable to validate file size.");
             }
 
-            // Validate file size
             if (subtitleStream.Length > options.MaxFileSizeBytes)
             {
-                _logger.LogWarning("Subtitle file exceeds maximum size of {MaxSize} bytes", options.MaxFileSizeBytes);
-                return false;
+                return Invalid($"file size {subtitleStream.Length} bytes exceeds maximum of {options.MaxFileSizeBytes} bytes");
             }
 
-            // Reset stream position to the beginning before parsing
             subtitleStream.Seek(0, SeekOrigin.Begin);
 
-            var subtitles = parser.ParseStream(subtitleStream, encoding);
+            List<SubtitleItem> subtitles = parser.ParseStream(subtitleStream, encoding);
 
             if (subtitles.Count < 2)
             {
-                _logger.LogWarning("Subtitle file contains less than 2 valid subtitles");
-                return false;
+                return Invalid("file contains less than 2 valid cues");
             }
 
             if (parser is SsaParser)
             {
-                return true;
+                return SubtitleValidationResult.Valid();
             }
 
-            var expectedPosition = 1;
+            int expectedPosition = 1;
             SubtitleItem? previousItem = null;
 
-            foreach (var item in subtitles)
+            foreach (SubtitleItem item in subtitles)
             {
-                // Choose the appropriate text content based on stripSubtitleFormatting
                 List<string> contentLines = options.StripSubtitleFormatting ? item.PlaintextLines : item.Lines;
 
                 if (contentLines.Count == 0 || contentLines.All(string.IsNullOrWhiteSpace))
                 {
-                    _logger.LogWarning("Subtitle at position {Position} has no content", item.Position);
-                    return false;
+                    return Invalid($"cue {item.Position} has no content");
                 }
 
-                // Get the combined text for length checks
                 string combinedText = string.Join(" ", contentLines);
 
-                // Check that subtitle has at least the minimum length
                 string trimmedText = combinedText.Trim();
                 if (trimmedText.Length < options.MinSubtitleLength)
                 {
-                    _logger.LogWarning(
-                        "Subtitle at position {Position} is too short. Length: {Length}, Minimum: {MinLength}",
-                        item.Position, trimmedText.Length, options.MinSubtitleLength);
-                    return false;
+                    return Invalid($"cue {item.Position} has {trimmedText.Length} characters, minimum is {options.MinSubtitleLength}");
                 }
 
-                // Check sequence number/position
                 if (item.Position != expectedPosition)
                 {
-                    _logger.LogWarning("Subtitle position mismatch. Expected: {Expected}, Found: {Found}",
-                        expectedPosition, item.Position);
-                    return false;
+                    return Invalid($"cue position mismatch, expected {expectedPosition} but found {item.Position}");
                 }
 
                 expectedPosition++;
 
-                // Validate timing
                 if (item.StartTime >= item.EndTime)
                 {
-                    _logger.LogWarning(
-                        "Subtitle at position {Position} has invalid timing. StartTime: {StartTime}, EndTime: {EndTime}",
-                        item.Position, item.StartTime, item.EndTime);
-                    return false;
+                    return Invalid($"cue {item.Position} has invalid timing, start {item.StartTime} ms is not before end {item.EndTime} ms");
                 }
 
-                // Validate text length
                 if (combinedText.Length > options.MaxSubtitleLength)
                 {
-                    _logger.LogWarning(
-                        "Subtitle at position {Position} exceeds maximum length. Length: {Length}, Maximum: {MaxLength}",
-                        item.Position, combinedText.Length, options.MaxSubtitleLength);
-                    return false;
+                    return Invalid($"cue {item.Position} has {combinedText.Length} characters, maximum is {options.MaxSubtitleLength}");
                 }
 
-                // Check for realistic durations
-                var durationMs = item.EndTime - item.StartTime;
-                if (durationMs < options.MinDurationMs || durationMs > options.MaxDurationSecs * 1000)
+                int durationMs = item.EndTime - item.StartTime;
+                if (durationMs < options.MinDurationMs)
                 {
-                    _logger.LogWarning(
-                        "Subtitle at position {Position} has unrealistic duration: {Duration}ms. Valid range: {MinDuration}ms to {MaxDuration}ms",
-                        item.Position, durationMs, options.MinDurationMs, options.MaxDurationSecs * 1000);
-                    return false;
+                    return Invalid($"cue {item.Position} lasts {durationMs} ms, minimum is {options.MinDurationMs} ms");
                 }
 
-                // Check for overlapping with previous subtitle
+                if (durationMs > options.MaxDurationSecs * 1000)
+                {
+                    return Invalid($"cue {item.Position} lasts {durationMs} ms, maximum is {options.MaxDurationSecs * 1000} ms");
+                }
+
                 if (previousItem != null && item.StartTime < previousItem.EndTime)
                 {
-                    _logger.LogWarning(
-                        "Subtitle at position {Position} overlaps with previous subtitle. Current start: {CurrentStart}, Previous end: {PreviousEnd}",
-                        item.Position, item.StartTime, previousItem.EndTime);
-                    return false;
+                    return Invalid($"cue {item.Position} overlaps with the previous cue");
                 }
 
-                // Check for control characters
                 if (contentLines.Any(line => line.Any(c => char.IsControl(c) && c != '\n' && c != '\r')))
                 {
-                    _logger.LogWarning("Subtitle at position {Position} contains invalid control characters",
-                        item.Position);
-                    return false;
+                    return Invalid($"cue {item.Position} contains invalid control characters");
                 }
 
                 previousItem = item;
             }
 
-            return true;
+            return SubtitleValidationResult.Valid();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Subtitle validation failed");
-            return false;
+            return Invalid($"validation error: {ex.Message}");
         }
     }
-    
+
     /// <summary>
     /// Adds an introductory subtitle at the beginning that identifies the translation service used.
     /// The intro duration is automatically adjusted to avoid overlapping with existing subtitles.

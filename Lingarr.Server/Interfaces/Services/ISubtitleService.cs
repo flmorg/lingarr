@@ -61,7 +61,7 @@ public interface ISubtitleService
         ITranslationService translationService);
     
     
-    bool ValidateSubtitle(
+    SubtitleValidationResult ValidateSubtitle(
         string filePath,
         SubtitleValidationOptions validationOptions);
 
