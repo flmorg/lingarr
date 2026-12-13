@@ -195,7 +195,6 @@ const subtitleOutputPattern = computed({
             newValue,
             isValid.subtitleOutputPattern
         )
-        saveNotification.value?.show()
     }
 })
 
