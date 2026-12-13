@@ -76,18 +76,51 @@
                             </div>
                         </div>
                     </div>
-                    <div v-if="runs.length > 1" class="flex flex-col gap-1 text-sm">
-                        <span class="font-semibold">Runs</span>
-                        <div v-for="(run, index) in runs" :key="index" class="text-primary-content/80">
-                            {{ run.kind }} · {{ formatDuration(run.duration) }} ·
-                            {{ run.end ? run.status : 'running' }}
-                            <span v-if="run.waited !== null" class="text-primary-content/50">
-                                · waited {{ formatDuration(run.waited) }}
-                            </span>
-                            <span class="text-primary-content/50">
-                                · started {{ formatDateTime(run.start) }}
-                            </span>
-                        </div>
+                    <div v-if="runs.length > 0" class="flex flex-col gap-2 text-sm">
+                        <span class="font-semibold">Timeline</span>
+                        <ol class="border-accent/50 ml-1 border-l">
+                            <li
+                                v-for="(run, index) in runs"
+                                :key="index"
+                                class="relative pb-3 pl-4 last:pb-0">
+                                <span
+                                    class="bg-accent absolute top-1.5 -left-1 h-2 w-2 rounded-full"></span>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                    <span class="font-semibold">{{ run.kind }}</span>
+                                    <BadgeComponent
+                                        classes="text-primary-content border-accent bg-secondary">
+                                        {{ run.end ? run.status : 'Running' }}
+                                    </BadgeComponent>
+                                    <span class="text-primary-content/80">
+                                        {{ formatDuration(run.duration) }}
+                                    </span>
+                                    <span
+                                        v-if="run.waited !== null"
+                                        class="text-primary-content/50">
+                                        waited {{ formatDuration(run.waited) }}
+                                    </span>
+                                    <span class="text-primary-content/50">
+                                        started {{ formatDateTime(run.start) }}
+                                    </span>
+                                </div>
+                                <ul class="mt-1 flex flex-col gap-0.5 text-xs">
+                                    <li
+                                        v-for="event in run.events"
+                                        :key="event.id"
+                                        class="text-primary-content/70 flex gap-2">
+                                        <span class="text-primary-content/50 w-16 shrink-0">
+                                            +{{ formatDuration(eventOffset(run, event)) }}
+                                        </span>
+                                        <span>
+                                            {{ event.status }}
+                                            <template v-if="event.message">
+                                                : {{ event.message }}
+                                            </template>
+                                        </span>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ol>
                     </div>
                     <div
                         v-if="detail.errorMessage"
@@ -339,6 +372,7 @@ import { useRouter } from 'vue-router'
 import {
     Hub,
     ITranslationRequestDetail,
+    ITranslationRequestEvent,
     ITranslationRequestEvents,
     IRequestProgress,
     ILineTranslated,
@@ -354,7 +388,7 @@ import { formatDateTime, formatDuration } from '@/utils/date'
 import { LINE_FILTER, LineFilter, filterLines } from '@/utils/lineFilter'
 import { isUntranslated } from '@/utils/untranslatedLines'
 import { formatCueTime } from '@/utils/cueTime'
-import { buildPhases, buildRuns } from '@/utils/translationRuns'
+import { ITranslationRun, buildPhases, buildRuns } from '@/utils/translationRuns'
 import { DIFF_PART, DiffPartType, IDiffPart, diffWords } from '@/utils/wordDiff'
 import services from '@/services'
 import useTranslationRequestStore from '@/store/translationRequest'
@@ -398,6 +432,10 @@ const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | undefined
 
 const runs = computed(() => buildRuns(detail.value?.events ?? [], now.value))
+
+function eventOffset(run: ITranslationRun, event: ITranslationRequestEvent) {
+    return Date.parse(event.createdAt) - Date.parse(run.start)
+}
 
 const phases = computed(() => buildPhases(runs.value))
 
