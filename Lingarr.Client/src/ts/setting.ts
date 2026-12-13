@@ -21,6 +21,7 @@ export const SETTINGS = {
     LOCALE: 'locale',
     MOVIE_AGE_THRESHOLD: 'movie_age_threshold',
     SHOW_AGE_THRESHOLD: 'show_age_threshold',
+    TRANSLATION_REQUEST_RETENTION_DAYS: 'translation_request_retention_days',
     FIX_OVERLAPPING_SUBTITLES: 'fix_overlapping_subtitles',
     STRIP_SUBTITLE_FORMATTING: 'strip_subtitle_formatting',
     PRESERVE_LINE_BREAKS: 'preserve_line_breaks',
@@ -80,6 +81,7 @@ export interface ISettings {
     proofread_user_prompt: string
     movie_age_threshold: string
     show_age_threshold: string
+    translation_request_retention_days: string
     fix_overlapping_subtitles: string
     strip_subtitle_formatting: string
     preserve_line_breaks: string

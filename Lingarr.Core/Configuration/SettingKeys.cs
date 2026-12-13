@@ -136,6 +136,7 @@ public static class SettingKeys
         public const string MaxFailures = "automation_max_failures";
         public const string MovieProcessingIndex = "automation_movie_processing_index";
         public const string ShowProcessingIndex = "automation_show_processing_index";
+        public const string TranslationRequestRetentionDays = "translation_request_retention_days";
     }
 
     public static class SubtitleValidation

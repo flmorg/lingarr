@@ -1,4 +1,5 @@
 ﻿using Hangfire;
+using Lingarr.Core.Configuration;
 using Lingarr.Core.Data;
 using Lingarr.Core.Enum;
 using Lingarr.Server.Filters;
@@ -13,40 +14,38 @@ public class CleanupJob
     private readonly LingarrDbContext _dbContext;
     private readonly ILogger<CleanupJob> _logger;
     private readonly IScheduleService _scheduleService;
-    private readonly ITranslationRequestService _translationRequestService;
+    private readonly ISettingService _settingService;
 
     public CleanupJob(
         LingarrDbContext dbContext,
         IScheduleService scheduleService,
-        ITranslationRequestService translationRequestService,
+        ISettingService settingService,
         ILogger<CleanupJob> logger)
     {
         _dbContext = dbContext;
         _logger = logger;
         _scheduleService = scheduleService;
-        _translationRequestService = translationRequestService;
+        _settingService = settingService;
     }
 
     [AutomaticRetry(Attempts = 0)]
     [Queue("system")]
     public async Task Execute()
     {
-        var jobName = JobContextFilter.GetCurrentJobTypeName();
+        string jobName = JobContextFilter.GetCurrentJobTypeName();
         await _scheduleService.UpdateJobState(jobName, JobStatus.Processing.GetDisplayName());
 
-        var oneWeekAgo = DateTimeOffset.UtcNow.AddDays(-7);
-        var oldJobs = await _dbContext.TranslationRequests
-            .Where(pg => pg.CreatedAt < oneWeekAgo)
-            .ToListAsync();
+        string? retentionSetting = await _settingService.GetSetting(SettingKeys.Automation.TranslationRequestRetentionDays);
+        int retentionDays = int.TryParse(retentionSetting, out int parsedDays) && parsedDays > 0 ? parsedDays : 7;
+        DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddDays(-retentionDays);
 
-        foreach (var job in oldJobs)
-        {
-            await _translationRequestService.ClearMediaHash(job);
-            _dbContext.TranslationRequests.Remove(job);
-        }
+        int removedLines = await _dbContext.TranslationRequestLines
+            .Where(line => line.TranslationRequest.CreatedAt < cutoff
+                           && line.TranslationRequest.Status != TranslationStatus.Pending
+                           && line.TranslationRequest.Status != TranslationStatus.InProgress)
+            .ExecuteDeleteAsync();
 
-        await _dbContext.SaveChangesAsync();
         await _scheduleService.UpdateJobState(jobName, JobStatus.Succeeded.GetDisplayName());
-        _logger.LogInformation($"Removed {oldJobs.Count} translation requests that are older than a week.");
+        _logger.LogInformation("Removed {Count} translation request lines older than {Days} days.", removedLines, retentionDays);
     }
 }

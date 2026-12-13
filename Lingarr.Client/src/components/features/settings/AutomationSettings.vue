@@ -76,6 +76,15 @@
                     :min-length="0"
                     label="TV Show file age delay in 'hours'"
                     @update:validation="(val) => (showAgeThresholdIsValid = val)" />
+
+                <span class="font-semibold">Translation history:</span>
+                <InputComponent
+                    v-model="retentionDays"
+                    :type="INPUT_TYPE.NUMBER"
+                    :validation-type="INPUT_VALIDATION_TYPE.NUMBER"
+                    :min-length="0"
+                    label="Days to keep stored translation lines of finished requests"
+                    @update:validation="(val) => (retentionDaysIsValid = val)" />
             </div>
         </template>
     </CardComponent>
@@ -93,6 +102,7 @@ import ToggleButton from '@/components/common/ToggleButton.vue'
 const maxTranslationsPerRunIsValid = ref(false)
 const movieAgeThresholdIsValid = ref(false)
 const showAgeThresholdIsValid = ref(false)
+const retentionDaysIsValid = ref(false)
 const movieScheduleIsValid = ref(false)
 const showScheduleIsValid = ref(false)
 const translationScheduleIsValid = ref(false)
@@ -147,6 +157,21 @@ const showAgeThreshold = computed({
     get: (): string => settingsStore.getSetting(SETTINGS.SHOW_AGE_THRESHOLD) as string,
     set: (newValue: string): void => {
         settingsStore.updateSetting(SETTINGS.SHOW_AGE_THRESHOLD, newValue, true)
+    }
+})
+
+const retentionDays = computed({
+    get: (): string =>
+        settingsStore.getSetting(SETTINGS.TRANSLATION_REQUEST_RETENTION_DAYS) as string,
+    set: (newValue: string): void => {
+        if (retentionDaysIsValid.value) {
+            settingsStore.updateSetting(
+                SETTINGS.TRANSLATION_REQUEST_RETENTION_DAYS,
+                newValue,
+                true
+            )
+            saveNotification.value?.show()
+        }
     }
 })
 </script>
