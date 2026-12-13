@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using Lingarr.Contracts.Models;
+using Lingarr.Core.Enum;
 using Lingarr.Core.Data;
 using Lingarr.Core.Entities;
 using Lingarr.Server.Hubs;
@@ -12,6 +14,8 @@ namespace Lingarr.Server.Services;
 
 public class ProgressService : IProgressService
 {
+    private static readonly TimeSpan WriteInterval = TimeSpan.FromSeconds(1);
+    private static readonly ConcurrentDictionary<int, (DateTimeOffset WrittenAt, TranslationStatus Status)> LastWrites = new();
     private readonly IHubContext<TranslationRequestsHub> _hubContext;
     private readonly LingarrDbContext _dbContext;
 
@@ -35,12 +39,15 @@ public class ProgressService : IProgressService
         translationRequest.Progress = progress;
         translationRequest.ProcessedLines = processedLines;
         translationRequest.TotalLines = totalLines;
-        await _dbContext.TranslationRequests
-            .Where(request => request.Id == translationRequest.Id)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(request => request.Progress, progress)
-                .SetProperty(request => request.ProcessedLines, processedLines)
-                .SetProperty(request => request.TotalLines, totalLines));
+        if (ShouldWrite(translationRequest, progress))
+        {
+            await _dbContext.TranslationRequests
+                .Where(request => request.Id == translationRequest.Id)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(request => request.Progress, progress)
+                    .SetProperty(request => request.ProcessedLines, processedLines)
+                    .SetProperty(request => request.TotalLines, totalLines));
+        }
 
         await _hubContext.Clients.Group("TranslationRequests").SendAsync("RequestProgress", new
         {
@@ -57,6 +64,26 @@ public class ProgressService : IProgressService
             ProcessedLines = processedLines,
             TotalLines = totalLines
         });
+    }
+
+    private static bool ShouldWrite(TranslationRequest translationRequest, int progress)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        if (progress is 0 or 100)
+        {
+            LastWrites.TryRemove(translationRequest.Id, out _);
+            return true;
+        }
+
+        if (LastWrites.TryGetValue(translationRequest.Id, out (DateTimeOffset WrittenAt, TranslationStatus Status) last)
+            && last.Status == translationRequest.Status
+            && now - last.WrittenAt < WriteInterval)
+        {
+            return false;
+        }
+
+        LastWrites[translationRequest.Id] = (now, translationRequest.Status);
+        return true;
     }
 
     /// <inheritdoc />
