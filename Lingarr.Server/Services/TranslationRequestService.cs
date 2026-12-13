@@ -370,6 +370,61 @@ public class TranslationRequestService : ITranslationRequestService
                     }
                 }
                 break;
+
+            case MediaType.Season:
+                var requestedSeasons = await _dbContext.Seasons
+                    .Include(season => season.Episodes)
+                    .Where(season => request.MediaIds.Contains(season.Id))
+                    .ToListAsync();
+
+                foreach (var season in requestedSeasons)
+                {
+                    if (string.IsNullOrEmpty(season.Path))
+                    {
+                        continue;
+                    }
+
+                    foreach (var episode in season.Episodes)
+                    {
+                        await ProcessMediaSubtitles(
+                            season.Path,
+                            episode.FileName,
+                            episode.Id,
+                            MediaType.Episode,
+                            request.TargetLanguage,
+                            sourceCodes,
+                            targetCodes,
+                            ignoreCaptions,
+                            firstTargetOnly);
+                    }
+                }
+                break;
+
+            case MediaType.Episode:
+                var requestedEpisodes = await _dbContext.Episodes
+                    .Include(episode => episode.Season)
+                    .Where(episode => request.MediaIds.Contains(episode.Id))
+                    .ToListAsync();
+
+                foreach (var episode in requestedEpisodes)
+                {
+                    if (string.IsNullOrEmpty(episode.Season.Path))
+                    {
+                        continue;
+                    }
+
+                    await ProcessMediaSubtitles(
+                        episode.Season.Path,
+                        episode.FileName,
+                        episode.Id,
+                        MediaType.Episode,
+                        request.TargetLanguage,
+                        sourceCodes,
+                        targetCodes,
+                        ignoreCaptions,
+                        firstTargetOnly);
+                }
+                break;
         }
     }
 
