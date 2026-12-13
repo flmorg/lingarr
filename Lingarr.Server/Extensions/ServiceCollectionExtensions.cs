@@ -211,6 +211,8 @@ public static class ServiceCollectionExtensions
         builder.Services.AddScoped<ITranslationServiceFactory, TranslationFactory>();
         builder.Services.AddScoped<ITranslationServiceInstanceService, TranslationServiceInstanceService>();
         builder.Services.AddScoped<ITranslationServiceTester, TranslationServiceTester>();
+        builder.Services.AddScoped<ITranslationServiceHealthService, TranslationServiceHealthService>();
+        builder.Services.AddScoped<IDashboardService, DashboardService>();
         builder.Services.AddSingleton<LanguageCodeService>();
         builder.Services.AddSingleton<IRequestTemplateService, RequestTemplateService>();
 

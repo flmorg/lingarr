@@ -19,6 +19,7 @@ import {
     ICreateTranslationServiceRequest,
     IReorderTranslationServicesRequest,
     ISetTranslationServiceSettingRequest,
+    IDashboardOverview,
     ITranslationServiceInstance,
     ITranslationServiceTestResult,
     IUpdateTranslationServiceRequest
@@ -39,6 +40,7 @@ export interface Services {
     requestTemplate: IRequestTemplateService
     plugin: IPluginService
     translationService: ITranslationServiceService
+    dashboard: IDashboardService
 }
 
 export interface IPluginService {
@@ -139,6 +141,10 @@ export interface IScheduleService {
     remove<T>(jobId: string): Promise<T>
     indexShows<T>(): Promise<T>
     indexMovies<T>(): Promise<T>
+}
+
+export interface IDashboardService {
+    getOverview(): Promise<IDashboardOverview>
 }
 
 export interface IStatisticsService {

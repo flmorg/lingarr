@@ -9,6 +9,7 @@ import { settingService } from './settingService'
 import { mediaService } from './mediaService'
 import { versionService } from './versionService'
 import { scheduleService } from '@/services/scheduleService'
+import { dashboardService } from '@/services/dashboardService'
 import { statisticsService } from '@/services/statisticsService'
 import { telemetryService } from '@/services/telemetryService'
 import { logsService } from '@/services/logsService'
@@ -53,7 +54,8 @@ const services = (axios: AxiosStatic): Services => ({
     telemetry: telemetryService(axios),
     requestTemplate: requestTemplateService(axios),
     plugin: pluginService(axios),
-    translationService: translationServiceService(axios)
+    translationService: translationServiceService(axios),
+    dashboard: dashboardService(axios)
 })
 
 export default services(axios)
