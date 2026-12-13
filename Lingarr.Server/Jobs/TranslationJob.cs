@@ -173,7 +173,7 @@ public class TranslationJob
                 if (!_subtitleService.ValidateSubtitle(request.SubtitleToTranslate, validationOptions))
                 {
                     _logger.LogWarning("Subtitle is not valid according to configured preferences.");
-                    throw new TaskCanceledException("Subtitle is not valid according to configured preferences.");
+                    throw new TranslationException("Subtitle is not valid according to configured preferences.");
                 }
             }
 
