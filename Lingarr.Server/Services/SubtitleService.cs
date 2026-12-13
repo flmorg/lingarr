@@ -107,8 +107,32 @@ public class SubtitleService : ISubtitleService
             _ => throw new NotSupportedException($"Subtitle format {extension} is not supported")
         };
 
-        await using var fileStream = File.Create(filePath);
-        await writer.WriteStreamAsync(fileStream, subtitles, stripSubtitleFormatting);
+        var directory = Path.GetDirectoryName(filePath);
+        if (string.IsNullOrEmpty(directory))
+        {
+            directory = ".";
+        }
+        var tempPath = Path.Combine(directory, $".{Path.GetFileName(filePath)}.tmp");
+
+        try
+        {
+            await using (FileStream fileStream = File.Create(tempPath))
+            {
+                await writer.WriteStreamAsync(fileStream, subtitles, stripSubtitleFormatting);
+                await fileStream.FlushAsync();
+                fileStream.Flush(true);
+            }
+
+            File.Move(tempPath, filePath, overwrite: true);
+        }
+        catch
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+            throw;
+        }
     }
 
     /// <inheritdoc />
