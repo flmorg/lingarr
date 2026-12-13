@@ -8,6 +8,7 @@ using Lingarr.Contracts.Models.Batch;
 using Lingarr.Contracts.Translation;
 using Lingarr.Core.Configuration;
 using Lingarr.Server.Exceptions;
+using Lingarr.Server.Extensions;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Models;
 
@@ -146,12 +147,13 @@ public abstract class OpenAiCompatibleService : BaseLanguageService, ITranslatio
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    ProviderName, ex.StatusCode, delay, attempt, _maxRetries);
+                    ProviderName, ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -195,12 +197,13 @@ public abstract class OpenAiCompatibleService : BaseLanguageService, ITranslatio
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    ProviderName, ex.StatusCode, delay, attempt, _maxRetries);
+                    ProviderName, ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -242,12 +245,13 @@ public abstract class OpenAiCompatibleService : BaseLanguageService, ITranslatio
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    ProviderName, ex.StatusCode, delay, attempt, _maxRetries);
+                    ProviderName, ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (TranslationParseException ex)
             {
@@ -304,7 +308,7 @@ public abstract class OpenAiCompatibleService : BaseLanguageService, ITranslatio
             if (response.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable)
             {
                 throw new HttpRequestException(
-                    $"{ProviderName} returned {response.StatusCode}", null, response.StatusCode);
+                    $"{ProviderName} returned {response.StatusCode}", null, response.StatusCode).WithRetryAfter(response);
             }
 
             string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -388,7 +392,7 @@ public abstract class OpenAiCompatibleService : BaseLanguageService, ITranslatio
             {
                 throw new HttpRequestException(
                     $"Batch translation using {ProviderName} API failed with {response.StatusCode}.",
-                    null, response.StatusCode);
+                    null, response.StatusCode).WithRetryAfter(response);
             }
 
             string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);

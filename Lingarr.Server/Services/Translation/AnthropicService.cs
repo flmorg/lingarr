@@ -8,6 +8,7 @@ using Lingarr.Contracts.Models.Batch;
 using Lingarr.Contracts.Translation;
 using Lingarr.Core.Configuration;
 using Lingarr.Server.Exceptions;
+using Lingarr.Server.Extensions;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Services.Translation.Base;
 
@@ -152,12 +153,13 @@ public class AnthropicService : BaseLanguageService, ITranslationService, IBatch
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    "Anthropic", ex.StatusCode, delay, attempt, _maxRetries);
+                    "Anthropic", ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -202,12 +204,13 @@ public class AnthropicService : BaseLanguageService, ITranslationService, IBatch
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    "Anthropic", ex.StatusCode, delay, attempt, _maxRetries);
+                    "Anthropic", ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -241,7 +244,7 @@ public class AnthropicService : BaseLanguageService, ITranslationService, IBatch
             {
                 throw new HttpRequestException(
                     $"Anthropic returned {response.StatusCode}",
-                    null, response.StatusCode);
+                    null, response.StatusCode).WithRetryAfter(response);
             }
 
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -323,12 +326,13 @@ public class AnthropicService : BaseLanguageService, ITranslationService, IBatch
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    "Anthropic", ex.StatusCode, delay, attempt, _maxRetries);
+                    "Anthropic", ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (TranslationParseException ex)
             {
@@ -431,7 +435,7 @@ public class AnthropicService : BaseLanguageService, ITranslationService, IBatch
             {
                 throw new HttpRequestException(
                     $"Batch translation using Anthropic failed with {response.StatusCode}.",
-                    null, response.StatusCode);
+                    null, response.StatusCode).WithRetryAfter(response);
             }
 
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);

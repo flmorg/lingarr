@@ -81,6 +81,32 @@ public class OpenAiServiceTests
     }
 
     [Fact]
+    public async Task TranslateBatchAsync_ShouldWaitForRetryAfter_WhenRateLimited()
+    {
+        // Arrange
+        UseSettings();
+        Queue<Func<HttpResponseMessage>> responses = new();
+        responses.Enqueue(() =>
+        {
+            HttpResponseMessage rateLimited = new(HttpStatusCode.TooManyRequests);
+            rateLimited.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(1));
+            return rateLimited;
+        });
+        responses.Enqueue(() => ChatCompletionResponse(TranslationsJson));
+        SetupResponse(() => responses.Dequeue()());
+        System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        // Act
+        Dictionary<int, string> result =
+            await _service.TranslateBatchAsync(Batch(), "en", "nl", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Wereld", result[2]);
+        Assert.True(stopwatch.Elapsed >= TimeSpan.FromMilliseconds(900));
+        VerifyRequestsSent(2);
+    }
+
+    [Fact]
     public async Task TranslateBatchAsync_ShouldThrowWithParseException_WhenRetriesExhausted()
     {
         // Arrange

@@ -7,6 +7,7 @@ using Lingarr.Contracts.Models.Batch;
 using Lingarr.Contracts.Translation;
 using Lingarr.Core.Configuration;
 using Lingarr.Server.Exceptions;
+using Lingarr.Server.Extensions;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Models.Integrations.Translation;
 using Lingarr.Server.Services.Translation.Base;
@@ -167,12 +168,13 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                     throw new TranslationException("Too many requests. Retry limit reached.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "429 Too Many Requests. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    delay, attempt, _maxRetries);
+                    wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -217,12 +219,13 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                     throw new TranslationException("Too many requests. Retry limit reached.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "429 Too Many Requests. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    delay, attempt, _maxRetries);
+                    wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -332,12 +335,13 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    "LocalAI", ex.StatusCode, delay, attempt, _maxRetries);
+                    "LocalAI", ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (TranslationParseException ex)
             {
@@ -686,7 +690,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                 response.StatusCode, 
                 responseContent);
             throw new TranslationResponseException(
-                $"LocalAI chat API request failed with status {response.StatusCode}: {responseContent}");
+                $"LocalAI chat API request failed with status {response.StatusCode}: {responseContent}").WithRetryAfter(response);
         }
 
         var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);

@@ -7,6 +7,7 @@ using Lingarr.Contracts.Models.Batch;
 using Lingarr.Contracts.Translation;
 using Lingarr.Core.Configuration;
 using Lingarr.Server.Exceptions;
+using Lingarr.Server.Extensions;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Models.Integrations.Translation;
 using Lingarr.Server.Services.Translation.Base;
@@ -148,12 +149,13 @@ public class GoogleGeminiService : BaseLanguageService, ITranslationService, IBa
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    "Gemini", ex.StatusCode, delay, attempt, _maxRetries);
+                    "Gemini", ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -198,12 +200,13 @@ public class GoogleGeminiService : BaseLanguageService, ITranslationService, IBa
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    "Gemini", ex.StatusCode, delay, attempt, _maxRetries);
+                    "Gemini", ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -243,7 +246,7 @@ public class GoogleGeminiService : BaseLanguageService, ITranslationService, IBa
             throw new HttpRequestException(
                 $"Gemini API request failed with status {response.StatusCode}: {responseContent}",
                 null, 
-                response.StatusCode);
+                response.StatusCode).WithRetryAfter(response);
         }
 
         var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -368,12 +371,13 @@ public class GoogleGeminiService : BaseLanguageService, ITranslationService, IBa
                     throw new TranslationException($"Retry limit reached after {ex.StatusCode}.", ex);
                 }
 
-                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
-
+                TimeSpan wait = ex.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "{ServiceName} received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    "Gemini", ex.StatusCode, delay, attempt, _maxRetries);
+                    "Gemini", ex.StatusCode, wait, attempt, _maxRetries);
+
+                await Task.Delay(wait, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
             catch (TranslationParseException ex)
             {
@@ -455,7 +459,7 @@ public class GoogleGeminiService : BaseLanguageService, ITranslationService, IBa
             throw new HttpRequestException(
                 $"Gemini batch API request failed with status {response.StatusCode}: {responseContent}",
                 null, 
-                response.StatusCode);
+                response.StatusCode).WithRetryAfter(response);
         }
 
         var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Lingarr.Contracts.Exceptions;
 using Lingarr.Contracts.Models;
 using Lingarr.Core.Configuration;
+using Lingarr.Server.Extensions;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Models;
 using Lingarr.Server.Models.Api;
@@ -168,11 +169,12 @@ public class LibreService : BaseLanguageService
                         $"LibreTranslate translation failed with status {response.StatusCode} ({response.ReasonPhrase}): retry limit reached.");
                 }
 
+                TimeSpan wait = response.GetRetryDelay(delay);
                 _logger.LogWarning(
                     "LibreTranslate received {StatusCode}. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
-                    response.StatusCode, delay, attempt, _maxRetries);
+                    response.StatusCode, wait, attempt, _maxRetries);
 
-                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(wait, cancellationToken).ConfigureAwait(false);
                 delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
                 continue;
             }
