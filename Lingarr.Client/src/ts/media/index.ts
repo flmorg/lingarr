@@ -43,12 +43,23 @@ export interface ITranslationRequest {
     progress: number
     processedLines?: number | null
     totalLines?: number | null
+    startedAt?: string | null
     completedAt?: string | null
     errorMessage?: string | null
     stackTrace?: string | null
     createdAt?: string
     proofreadChangedLines?: number
     proofreadCheckedLines?: number
+    isPriority?: boolean
+    queuePosition?: number | null
+}
+
+export interface ITranslationQueueStatus {
+    pendingCount: number
+    inProgressCount: number
+    linesPerMinute: number | null
+    estimatedSecondsRemaining: number | null
+    paused: boolean
 }
 
 export interface ITranslationRequestDetail extends ITranslationRequest {
@@ -221,5 +232,6 @@ export enum TRANSLATION_ACTIONS {
     REMOVE,
     RETRY,
     RESUME,
-    PROOFREAD
+    PROOFREAD,
+    RUN_NEXT
 }

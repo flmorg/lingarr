@@ -9,14 +9,23 @@
         </button>
         <div class="flex min-w-20 items-center gap-2">
             <LoaderCircleIcon v-if="loading" class="h-5 w-5 animate-spin" />
-            <button
-                v-else-if="inProgress"
-                title="Cancel"
-                aria-label="Cancel"
-                class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
-                @click="executeAction(TRANSLATION_ACTIONS.CANCEL)">
-                <TimesIcon class="h-5 w-5" />
-            </button>
+            <template v-else-if="inProgress">
+                <button
+                    v-if="runnableNext"
+                    title="Run next, move to the priority queue"
+                    aria-label="Run next"
+                    class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
+                    @click="executeAction(TRANSLATION_ACTIONS.RUN_NEXT)">
+                    <ArrowUp class="h-5 w-5" />
+                </button>
+                <button
+                    title="Cancel"
+                    aria-label="Cancel"
+                    class="hover:text-primary-content/50 cursor-pointer text-primary-content transition-colors"
+                    @click="executeAction(TRANSLATION_ACTIONS.CANCEL)">
+                    <TimesIcon class="h-5 w-5" />
+                </button>
+            </template>
             <template v-else-if="removable">
                 <button
                     v-if="resumable"
@@ -78,6 +87,7 @@ import RetryIcon from '@/components/icons/RetryIcon.vue'
 import StartIcon from '@/components/icons/StartIcon.vue'
 import SearchIcon from '@/components/icons/SearchIcon.vue'
 import EyeOnIcon from '@/components/icons/EyeOnIcon.vue'
+import ArrowUp from '@/components/icons/ArrowUp.vue'
 const router = useRouter()
 const translationRequestStore = useTranslationRequestStore()
 
@@ -92,6 +102,10 @@ const inProgress = computed(
     () =>
         props.item.status === TRANSLATION_STATUS.INPROGRESS ||
         props.item.status === TRANSLATION_STATUS.PENDING
+)
+
+const runnableNext = computed(
+    () => props.item.status === TRANSLATION_STATUS.PENDING && !props.item.isPriority
 )
 
 const removable = computed(
@@ -143,9 +157,11 @@ const executeAction = async (action: TRANSLATION_ACTIONS) => {
         return
     }
 
-    if (action == TRANSLATION_ACTIONS.RETRY || action == TRANSLATION_ACTIONS.PROOFREAD) {
-        // Special case to set loading to false when onAction is done
-        // Retry and Proofread are the only cases that do not reliably change props.status right away
+    if (
+        action == TRANSLATION_ACTIONS.RETRY ||
+        action == TRANSLATION_ACTIONS.PROOFREAD ||
+        action == TRANSLATION_ACTIONS.RUN_NEXT
+    ) {
         loading.value = false
     }
 }

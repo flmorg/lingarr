@@ -42,7 +42,8 @@ const service = (
         pageNumber: number,
         searchQuery: string,
         orderBy: string,
-        ascending: boolean
+        ascending: boolean,
+        statuses: string[]
     ): Promise<T> {
         return new Promise((resolve, reject) => {
             http.get(
@@ -50,9 +51,54 @@ const service = (
                     pageNumber: pageNumber,
                     searchQuery: searchQuery,
                     orderBy: orderBy,
-                    ascending: ascending
+                    ascending: ascending,
+                    status: statuses
                 })
             )
+                .then((response: AxiosResponse<T>) => {
+                    resolve(response.data)
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
+    },
+    getQueue<T>(): Promise<T> {
+        return new Promise((resolve, reject) => {
+            http.get(`${resource}/queue`)
+                .then((response: AxiosResponse<T>) => {
+                    resolve(response.data)
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
+    },
+    pauseQueue<T>(): Promise<T> {
+        return new Promise((resolve, reject) => {
+            http.post(`${resource}/queue/pause`)
+                .then((response: AxiosResponse<T>) => {
+                    resolve(response.data)
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
+    },
+    resumeQueue<T>(): Promise<T> {
+        return new Promise((resolve, reject) => {
+            http.post(`${resource}/queue/resume`)
+                .then((response: AxiosResponse<T>) => {
+                    resolve(response.data)
+                })
+                .catch((error: AxiosError) => {
+                    reject(error.response)
+                })
+        })
+    },
+    runNext<T>(translationRequest: ITranslationRequest): Promise<T> {
+        return new Promise((resolve, reject) => {
+            http.post(`${resource}/run-next`, translationRequest)
                 .then((response: AxiosResponse<T>) => {
                     resolve(response.data)
                 })

@@ -125,8 +125,13 @@ export interface ITranslationRequestService {
         pageNumber: number,
         searchQuery: string,
         sortBy: string,
-        ascending: boolean
+        ascending: boolean,
+        statuses: string[]
     ): Promise<T>
+    getQueue<T>(): Promise<T>
+    pauseQueue<T>(): Promise<T>
+    resumeQueue<T>(): Promise<T>
+    runNext<T>(translationRequest: ITranslationRequest): Promise<T>
     cancel<T>(translationRequest: ITranslationRequest): Promise<T>
     remove<T>(translationRequest: ITranslationRequest): Promise<T>
     retry<T>(translationRequest: ITranslationRequest): Promise<T>

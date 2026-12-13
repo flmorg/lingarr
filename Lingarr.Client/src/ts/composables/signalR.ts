@@ -32,6 +32,8 @@ export type EventCallbacks = {
     JobStateUpdated: (jobId: string, state: string) => void
     LineTranslated: (line: ILineTranslated) => void
     LineProofread: (line: ILineProofread) => void
+    RequestsChanged: () => void
+    QueuePaused: (paused: boolean) => void
 }
 
 export interface Hub {

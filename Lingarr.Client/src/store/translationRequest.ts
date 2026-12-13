@@ -1,12 +1,13 @@
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import {
     IActiveTranslation,
-    IFilter,
     IPagedResult,
     IProofreadLineApplyRequest,
     IProofreadStatus,
     IRequestProgress,
+    ITranslationQueueStatus,
     ITranslationRequest,
+    ITranslationRequestFilter,
     IUseTranslationRequestStore,
     TRANSLATION_STATUS,
     TranslationStatus
@@ -26,8 +27,10 @@ export const useTranslationRequestStore = defineStore('translateRequest', {
             searchQuery: '',
             sortBy: 'CreatedAt',
             isAscending: false,
-            pageNumber: 1
+            pageNumber: 1,
+            statuses: []
         },
+        queue: null,
         selectedRequests: [] as ITranslationRequest[],
         selectAll: false,
         proofreadSupported: false
@@ -38,16 +41,21 @@ export const useTranslationRequestStore = defineStore('translateRequest', {
         getTranslationRequests(): IPagedResult<ITranslationRequest> {
             return this.translationRequests
         },
-        getFilter: (state: IUseTranslationRequestStore): IFilter => state.filter,
+        getFilter: (state: IUseTranslationRequestStore): ITranslationRequestFilter =>
+            state.filter,
         getSelectedRequests: (state: IUseTranslationRequestStore): ITranslationRequest[] =>
             state.selectedRequests
     },
     actions: {
-        async setFilter(filterVal: IFilter) {
-            this.filter =
-                filterVal.searchQuery !== this.filter.searchQuery
-                    ? { ...filterVal, pageNumber: 1 }
-                    : filterVal
+        async setFilter(filterVal: ITranslationRequestFilter) {
+            const filterChanged =
+                filterVal.searchQuery !== this.filter.searchQuery ||
+                filterVal.statuses.join() !== this.filter.statuses.join()
+            this.filter = filterChanged ? { ...filterVal, pageNumber: 1 } : filterVal
+            await this.fetch()
+        },
+        async applyFilter(filterVal: ITranslationRequestFilter) {
+            this.filter = filterVal
             await this.fetch()
         },
         async fetch() {
@@ -57,8 +65,25 @@ export const useTranslationRequestStore = defineStore('translateRequest', {
                 this.filter.pageNumber,
                 this.filter.searchQuery,
                 this.filter.sortBy,
-                this.filter.isAscending
+                this.filter.isAscending,
+                this.filter.statuses
             )
+        },
+        async fetchQueue() {
+            this.queue = await services.translationRequest.getQueue<ITranslationQueueStatus>()
+        },
+        setQueuePaused(paused: boolean) {
+            if (this.queue) {
+                this.queue = { ...this.queue, paused }
+            }
+        },
+        async toggleQueuePaused() {
+            if (this.queue?.paused) {
+                await services.translationRequest.resumeQueue()
+            } else {
+                await services.translationRequest.pauseQueue()
+            }
+            await this.fetchQueue()
         },
         setActiveTranslations(activeTranslations: IActiveTranslation[]) {
             this.activeTranslations = activeTranslations
@@ -79,6 +104,10 @@ export const useTranslationRequestStore = defineStore('translateRequest', {
         },
         async retry(translationRequest: ITranslationRequest) {
             await services.translationRequest.retry<string>(translationRequest)
+            await this.fetch()
+        },
+        async runNext(translationRequest: ITranslationRequest) {
+            await services.translationRequest.runNext<string>(translationRequest)
             await this.fetch()
         },
         async resume(translationRequest: ITranslationRequest) {
