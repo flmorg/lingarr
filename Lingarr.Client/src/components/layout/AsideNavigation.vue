@@ -88,6 +88,7 @@ import ShowIcon from '@/components/icons/ShowIcon.vue'
 import SettingIcon from '@/components/icons/SettingIcon.vue'
 import TimesIcon from '@/components/icons/TimesIcon.vue'
 import BadgeComponent from '@/components/common/BadgeComponent.vue'
+import ExclamationIcon from '@/components/icons/ExclamationIcon.vue'
 import LanguageIcon from '@/components/icons/LanguageIcon.vue'
 
 const translationRequestStore = useTranslationRequestStore()
@@ -108,6 +109,7 @@ const menuItems: MenuItem[] = [
     { label: 'Dashboard', icon: HomeIcon, route: 'dashboard', children: [] },
     { label: 'Movies', icon: MovieIcon, route: 'movies', children: [] },
     { label: 'TV Shows', icon: ShowIcon, route: 'shows', children: [] },
+    { label: 'Missing', icon: ExclamationIcon, route: 'missing', children: [] },
     { label: 'Translations', icon: LanguageIcon, route: 'translations', children: [] },
     {
         label: 'Settings',
