@@ -34,6 +34,12 @@
                     </div>
                 </div>
             </header>
+            <div
+                v-if="isConnectionLost"
+                role="status"
+                class="bg-yellow-500 px-4 py-1 text-center text-sm font-medium text-black">
+                Live updates paused, reconnecting...
+            </div>
             <!-- Main Content -->
             <main class="flex-1">
                 <router-view v-slot="{ Component }">
@@ -79,6 +85,10 @@ const setTheme = (theme: ITheme) => {
     instanceStore.storeTheme(theme)
     themeDropdown.value = false
 }
+
+const isConnectionLost = computed(() =>
+    Object.values(signalR.state.hubs).some((hub) => hub.hasConnected && !hub.isConnected)
+)
 
 const isOpen = computed({
     get: () => instanceStore.getIsOpen,
