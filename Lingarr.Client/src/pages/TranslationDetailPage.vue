@@ -267,12 +267,11 @@ import {
     ProofreadLineOrigin,
     PROOFREAD_LINE_ORIGIN,
     TRANSLATION_JOB_TYPE,
-    TRANSLATION_STATUS,
-    TranslationJobType,
-    TranslationStatus as TranslationStatusValue
+    TRANSLATION_STATUS
 } from '@/ts'
 import { useSignalR } from '@/composables/useSignalR'
 import { formatDateTime, formatDuration } from '@/utils/date'
+import { buildPhases, buildRuns } from '@/utils/translationRuns'
 import services from '@/services'
 import useTranslationRequestStore from '@/store/translationRequest'
 import TranslationStatus from '@/components/common/TranslationStatus.vue'
@@ -315,71 +314,9 @@ const onlyChangedLines = ref(false)
 const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | undefined
 
-interface IRun {
-    kind: TranslationJobType
-    start: string
-    end: string | null
-    status: TranslationStatusValue
-    duration: number
-    waited: number | null
-}
+const runs = computed(() => buildRuns(detail.value?.events ?? [], now.value))
 
-const endStatuses: TranslationStatusValue[] = [
-    TRANSLATION_STATUS.COMPLETED,
-    TRANSLATION_STATUS.FAILED,
-    TRANSLATION_STATUS.CANCELLED,
-    TRANSLATION_STATUS.INTERRUPTED
-]
-
-const runs = computed((): IRun[] => {
-    const events = [...(detail.value?.events ?? [])].sort(
-        (first, second) => Date.parse(first.createdAt) - Date.parse(second.createdAt)
-    )
-    const result: IRun[] = []
-    let current: IRun | null = null
-    let queuedAt: string | null = null
-    for (const event of events) {
-        if (event.status === TRANSLATION_STATUS.PENDING && !current) {
-            queuedAt = event.createdAt
-        } else if (event.status === TRANSLATION_STATUS.INPROGRESS && !current) {
-            current = {
-                kind:
-                    event.message === 'Proofread started'
-                        ? TRANSLATION_JOB_TYPE.PROOFREAD
-                        : TRANSLATION_JOB_TYPE.TRANSLATION,
-                start: event.createdAt,
-                end: null,
-                status: event.status,
-                duration: 0,
-                waited: queuedAt ? Date.parse(event.createdAt) - Date.parse(queuedAt) : null
-            }
-            result.push(current)
-            queuedAt = null
-        } else if (endStatuses.includes(event.status) && current) {
-            current.end = event.createdAt
-            current.status = event.status
-            current = null
-        }
-    }
-    for (const run of result) {
-        run.duration = (run.end ? Date.parse(run.end) : now.value) - Date.parse(run.start)
-    }
-    return result
-})
-
-const phases = computed(() =>
-    [TRANSLATION_JOB_TYPE.TRANSLATION, TRANSLATION_JOB_TYPE.PROOFREAD]
-        .map((kind) => {
-            const kindRuns = runs.value.filter((run) => run.kind === kind)
-            return {
-                kind,
-                count: kindRuns.length,
-                took: kindRuns.reduce((total, run) => total + run.duration, 0),
-                waited: kindRuns[0]?.waited ?? null
-            }
-        })
-        .filter((phase) => phase.count > 0)
-)
+const phases = computed(() => buildPhases(runs.value))
 
 const reversedLines = computed(() => (detail.value ? [...detail.value.lines].reverse() : []))
 
