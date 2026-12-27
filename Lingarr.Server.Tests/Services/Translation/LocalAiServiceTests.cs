@@ -190,6 +190,42 @@ public class LocalAiServiceTests
     }
 
     [Fact]
+    public async Task TranslateBatchAsync_ShouldRetry_WhenConnectionDrops()
+    {
+        UseSettings(ChatEndpoint);
+        _httpMessageHandlerMock.Protected()
+            .SetupSequence<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("The response ended prematurely."))
+            .ReturnsAsync(ChatResponse("{\"translations\":" + ValidJson + "}"));
+
+        Dictionary<int, string> result = await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+
+        Assert.Equal("Mundo", result[2]);
+        VerifyRequestsSent(2);
+    }
+
+    [Fact]
+    public async Task TranslateBatchAsync_ShouldThrow_WhenConnectionKeepsDropping()
+    {
+        UseSettings(ChatEndpoint);
+        _httpMessageHandlerMock.Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("The response ended prematurely."));
+
+        TranslationException exception = await Assert.ThrowsAsync<TranslationException>(
+            () => _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None));
+
+        Assert.Contains("connection failures", exception.Message);
+        VerifyRequestsSent(3);
+    }
+
+    [Fact]
     public async Task TranslateBatchAsync_ShouldNotRetry_WhenRequestFailsWithNonRetryableStatus()
     {
         // Arrange

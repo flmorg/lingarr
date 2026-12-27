@@ -384,6 +384,21 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                 await Task.Delay(delay, linked.Token).ConfigureAwait(false);
                 delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
             }
+            catch (HttpRequestException ex) when (ex.StatusCode is null)
+            {
+                if (attempt == _maxRetries)
+                {
+                    _logger.LogError(ex, "Max retries exhausted for batch translation, the connection kept failing");
+                    throw new TranslationException("Retry limit reached after connection failures.", ex);
+                }
+
+                _logger.LogWarning(
+                    "{ServiceName} connection failed. Retrying in {Delay}... (Attempt {Attempt}/{MaxRetries})",
+                    "LocalAI", delay, attempt, _maxRetries);
+
+                await Task.Delay(delay, linked.Token).ConfigureAwait(false);
+                delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unexpected error during batch translation attempt {Attempt}", attempt);
