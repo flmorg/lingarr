@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Lingarr.Server.Services.Proofread;
+using WeCantSpell.Hunspell;
 using Xunit;
 
 namespace Lingarr.Server.Tests.Services.Proofread;
@@ -18,6 +19,18 @@ public class SpellCheckerTests
         List<string> rejected = _spellChecker.FlagLine("Noi ne prefăcăm.", "We pretend.");
 
         Assert.Equal(["prefăcăm"], rejected);
+    }
+
+    [Fact]
+    public void FlagLine_AcceptsOnlyRealWordsFromFrequencyList()
+    {
+        WordList dictionary = WordList.CreateFromWords(["ușa", "vreau"]);
+        SpellChecker spellChecker = new(dictionary, [], ["tăiţei", "usa", "chicken"]);
+
+        Assert.Empty(spellChecker.FlagLine("vreau tăiței", "I want noodles"));
+        Assert.Equal(["usa"], spellChecker.FlagLine("vreau usa", "I want the door"));
+        Assert.Equal(["chicken"], spellChecker.FlagLine("vreau chicken", "I want chicken"));
+        Assert.Equal(["ultimamente"], spellChecker.FlagLine("vreau ultimamente", "I want lately"));
     }
 
     [Fact]

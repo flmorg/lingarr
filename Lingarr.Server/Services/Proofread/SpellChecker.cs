@@ -14,7 +14,7 @@ public partial class SpellChecker
     private const int MaxSuggestions = 5;
     private const int MaxTransliterations = 64;
 
-    private static readonly string[] StructureTokens = ["[", "]", "<i>", "</i>", "♪", "\n"];
+    private static readonly string[] StructureTokens = ["[", "]", "{", "}", "<i>", "</i>", "♪", "\n"];
 
     private static readonly Dictionary<char, string> DiacriticVariants = new()
     {
@@ -30,10 +30,12 @@ public partial class SpellChecker
 
     private readonly WordList _wordList;
     private readonly HashSet<string> _allowedWords;
+    private readonly HashSet<string> _commonWords;
 
-    public SpellChecker(WordList wordList, IEnumerable<string> allowedWords)
+    public SpellChecker(WordList wordList, IEnumerable<string> allowedWords, IEnumerable<string>? commonWords = null)
     {
         _wordList = wordList;
+        _commonWords = (commonWords ?? []).Select(word => FoldCedilla(word.ToLowerInvariant())).ToHashSet();
         _allowedWords = allowedWords.Select(word => word.ToLowerInvariant()).ToHashSet();
     }
 
@@ -60,7 +62,11 @@ public partial class SpellChecker
 
         WordList wordList = WordList.CreateFromFiles(dictionaryFile, Path.ChangeExtension(dictionaryFile, ".aff"));
         string[] words = allowedWords.Split([',', ' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries);
-        return new SpellChecker(wordList, words);
+        string frequencyFile = Path.ChangeExtension(dictionaryFile, ".txt");
+        IEnumerable<string> commonWords = File.Exists(frequencyFile)
+            ? File.ReadLines(frequencyFile).Select(line => line.Split(' ')[0]).Where(word => word.Length > 0)
+            : [];
+        return new SpellChecker(wordList, words, commonWords);
     }
 
     public List<string> FlagLine(string text, string source)
@@ -88,7 +94,7 @@ public partial class SpellChecker
                 continue;
             }
 
-            if (!IsKnown(word))
+            if (!IsKnown(word) && !IsCommon(lower, sourceWords))
             {
                 rejected.Add(word);
             }
@@ -146,13 +152,9 @@ public partial class SpellChecker
             }
         }
 
-        List<int> diacriticPositions = Positions(lower, letter => DiacriticVariants.ContainsKey(letter));
-        foreach (int[] positions in Choose(diacriticPositions))
+        foreach (string variant in WithOtherDiacritics(lower))
         {
-            foreach (string replacement in Combine(positions.Select(position => DiacriticVariants[lower[position]])))
-            {
-                Keep(Replace(lower, positions, replacement));
-            }
+            Keep(variant);
         }
 
         for (int index = 0; index <= lower.Length; index++)
@@ -203,7 +205,7 @@ public partial class SpellChecker
 
     private bool IsKnown(string word)
     {
-        word = word.Replace('ş', 'ș').Replace('ţ', 'ț').Replace('Ş', 'Ș').Replace('Ţ', 'Ț');
+        word = FoldCedilla(word);
         if (Lookup(word) || IsLoanword(word.ToLowerInvariant()))
         {
             return true;
@@ -217,6 +219,31 @@ public partial class SpellChecker
         }
 
         return parts.Count(part => part.Length > 3) <= 1;
+    }
+
+    private bool IsCommon(string lower, HashSet<string> sourceWords)
+    {
+        string word = FoldCedilla(lower);
+        return _commonWords.Contains(word)
+               && !sourceWords.Contains(lower)
+               && !WithOtherDiacritics(word).Any(_wordList.Check);
+    }
+
+    private static IEnumerable<string> WithOtherDiacritics(string lower)
+    {
+        List<int> diacriticPositions = Positions(lower, letter => DiacriticVariants.ContainsKey(letter));
+        foreach (int[] positions in Choose(diacriticPositions))
+        {
+            foreach (string replacement in Combine(positions.Select(position => DiacriticVariants[lower[position]])))
+            {
+                yield return Replace(lower, positions, replacement);
+            }
+        }
+    }
+
+    private static string FoldCedilla(string word)
+    {
+        return word.Replace('ş', 'ș').Replace('ţ', 'ț').Replace('Ş', 'Ș').Replace('Ţ', 'Ț');
     }
 
     private bool Lookup(string word)
