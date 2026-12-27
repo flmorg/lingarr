@@ -319,6 +319,22 @@ public class LocalAiServiceTests
         Assert.Equal(2, translations.GetProperty("maxItems").GetInt32());
     }
 
+    [Theory]
+    [InlineData("Hola} {,", "Hola")]
+    [InlineData("Hola}\n{,", "Hola")]
+    [InlineData("Hola, {amigo", "Hola, {amigo")]
+    [InlineData("¡Hola!", "¡Hola!")]
+    public async Task TranslateBatchAsync_ShouldStripJsonResidue_WhenSourceHasNoBraces(string line, string expected)
+    {
+        UseSettings(ChatEndpoint);
+        SetupResponse(() => ChatResponse(SourcedTranslations((1, "Hello", line), (2, "World", "Mundo"))));
+
+        Dictionary<int, string> result = await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+
+        Assert.Equal(expected, result[1]);
+        Assert.Equal("Mundo", result[2]);
+    }
+
     private static string SourcedTranslations(params (int Position, string Source, string Line)[] items) =>
         JsonSerializer.Serialize(new
         {

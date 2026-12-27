@@ -2,6 +2,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Lingarr.Contracts.Exceptions;
 using Lingarr.Contracts.Models.Batch;
 using Lingarr.Contracts.Translation;
@@ -18,6 +19,8 @@ namespace Lingarr.Server.Services.Translation;
 public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTranslationService, IProofreadService,
     IStructuredCompletionService
 {
+    private static readonly Regex JsonResiduePattern = new(@"\s*\}[\s{},\[\]""]*$", RegexOptions.Compiled);
+
     private const int RetryContextLines = 5;
 
     private readonly HttpClient _httpClient;
@@ -410,7 +413,17 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
             GetBatchReplacements(_model!, JsonSerializer.Serialize(subtitleBatch)),
             subtitleBatch.Count,
             cancellationToken);
-        return MergeByPosition(rejectMismatchedSource ? RemoveMismatchedSource(subtitleBatch, items) : items);
+        Dictionary<int, string> translations = MergeByPosition(
+            rejectMismatchedSource ? RemoveMismatchedSource(subtitleBatch, items) : items);
+        foreach (BatchSubtitleItem item in subtitleBatch)
+        {
+            if (!item.Line.Contains('}') && translations.TryGetValue(item.Position, out string? translation))
+            {
+                translations[item.Position] = JsonResiduePattern.Replace(translation, string.Empty);
+            }
+        }
+
+        return translations;
     }
 
     private List<StructuredBatchResponse> RemoveMismatchedSource(
