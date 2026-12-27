@@ -27,6 +27,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
     private readonly HttpClient _httpClient;
     private readonly IRequestTemplateService _requestTemplateService;
     private string? _model;
+    private string? _proofreadModel;
     private string? _endpoint;
     private string? _chatRequestTemplate;
     private string? _generateRequestTemplate;
@@ -80,6 +81,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                 SettingKeys.Translation.LocalAi.StructuredOutput,
                 SettingKeys.Translation.AiPrompt,
                 SettingKeys.Translation.AiUserPrompt,
+                SettingKeys.Translation.ProofreadModel,
                 SettingKeys.Translation.ProofreadPrompt,
                 SettingKeys.Translation.ProofreadUserPrompt,
                 SettingKeys.Translation.RequestTimeout,
@@ -101,6 +103,9 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
             {
                 throw new InvalidOperationException("Local AI service requires both endpoint address and model name to be configured in settings.");
             }
+
+            string? proofreadModel = settings.GetValueOrDefault(SettingKeys.Translation.ProofreadModel);
+            _proofreadModel = string.IsNullOrEmpty(proofreadModel) ? _model : proofreadModel;
 
             SetLanguageReplacements(sourceLanguage, targetLanguage, settings[SettingKeys.Translation.LanguageCodeFormat]);
             _prompt = settings[SettingKeys.Translation.AiPrompt];
@@ -205,7 +210,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
     {
         await InitializeAsync(sourceLanguage, targetLanguage);
 
-        var replacements = GetProofreadReplacements(_model!, sourceText, translatedText);
+        var replacements = GetProofreadReplacements(_proofreadModel!, sourceText, translatedText);
         using var retry = new CancellationTokenSource();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, retry.Token);
 
@@ -261,7 +266,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
 
         Dictionary<string, string> replacements = new(_replacements)
         {
-            ["model"] = _model!,
+            ["model"] = _proofreadModel!,
             ["lineToTranslate"] = string.Empty,
             ["contextBefore"] = string.Empty,
             ["contextAfter"] = string.Empty

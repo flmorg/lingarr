@@ -226,6 +226,20 @@ public class LocalAiServiceTests
     }
 
     [Fact]
+    public async Task CompleteLinesAsync_ShouldUseProofreadModel_WhenConfigured()
+    {
+        UseSettings(ChatEndpoint, proofreadModel: "proofreader");
+        List<string> requestBodies = CaptureRequestBodies(() => ChatResponse("{\"translations\":" + ValidJson + "}"));
+
+        await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+        await _service.CompleteLinesAsync("Fix", "[]", "en", "es", CancellationToken.None);
+
+        Assert.Contains("gemma4:e4b", requestBodies[0]);
+        Assert.Contains("proofreader", requestBodies[1]);
+        Assert.DoesNotContain("gemma4:e4b", requestBodies[1]);
+    }
+
+    [Fact]
     public async Task TranslateBatchAsync_ShouldSplitBatch_WhenResponseIsUnparsable()
     {
         UseSettings(ChatEndpoint);
@@ -425,12 +439,13 @@ public class LocalAiServiceTests
         Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json")
     };
 
-    private void UseSettings(string endpoint, string structuredOutput = "true")
+    private void UseSettings(string endpoint, string structuredOutput = "true", string proofreadModel = "")
     {
         var settings = new Dictionary<string, string>
         {
             { SettingKeys.Translation.LocalAi.Model, "gemma4:e4b" },
             { SettingKeys.Translation.LocalAi.Endpoint, endpoint },
+            { SettingKeys.Translation.ProofreadModel, proofreadModel },
             { SettingKeys.Translation.LocalAi.ChatRequestTemplate, "" },
             { SettingKeys.Translation.LocalAi.GenerateRequestTemplate, "" },
             { SettingKeys.Translation.LocalAi.StructuredOutput, structuredOutput },

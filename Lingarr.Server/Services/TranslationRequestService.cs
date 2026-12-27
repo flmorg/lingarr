@@ -735,7 +735,7 @@ public class TranslationRequestService : ITranslationRequestService
             .ToListAsync();
 
         var monitoringApi = JobStorage.Current.GetMonitoringApi();
-        var queuedJobs = new[] { TranslationQueues.Priority, TranslationQueues.Standard }
+        var queuedJobs = new[] { TranslationQueues.Priority, TranslationQueues.Standard, TranslationQueues.Proofread }
             .SelectMany(queue => monitoringApi.EnqueuedJobs(queue, 0, int.MaxValue)
                 .Select(queuedJob => new KeyValuePair<string, Job?>(queuedJob.Key, queuedJob.Value?.Job)))
             .Concat(monitoringApi.ScheduledJobs(0, int.MaxValue)
@@ -751,15 +751,6 @@ public class TranslationRequestService : ITranslationRequestService
 
         foreach (var request in requests)
         {
-            if (request.JobType == TranslationJobType.Proofread &&
-                !string.IsNullOrEmpty(request.TranslatedSubtitle))
-            {
-                await _eventService.LogEvent(request.Id, TranslationStatus.Interrupted,
-                    "Proofread did not finish, translation is unchanged");
-                await UpdateTranslationRequest(request, TranslationStatus.Completed);
-                continue;
-            }
-
             if (request.JobId == null)
             {
                 // Async translation job. Set as Interrupted and don't run
@@ -775,6 +766,14 @@ public class TranslationRequestService : ITranslationRequestService
                 _logger.LogWarning(
                     "Removed queued translation job {JobId} for request {RequestId} before resuming.",
                     queuedJobId, request.Id);
+            }
+
+            if (request.JobType == TranslationJobType.Proofread &&
+                !string.IsNullOrEmpty(request.TranslatedSubtitle))
+            {
+                await EnqueueJob<ProofreadJob>(request, job =>
+                    job.Execute(request, CancellationToken.None));
+                continue;
             }
 
             await EnqueueJob<TranslationJob>(request, job =>

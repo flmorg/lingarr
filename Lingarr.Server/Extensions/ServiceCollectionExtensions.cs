@@ -286,7 +286,7 @@ public static class ServiceCollectionExtensions
         var tablePrefix = "_hangfire";
         builder.Services.AddHangfireServer(options =>
         {
-            options.Queues = ["movies", "shows", "system", TranslationQueues.Priority, TranslationQueues.Standard, "webhook", "default"];
+            options.Queues = ["movies", "shows", "system", TranslationQueues.Priority, TranslationQueues.Standard, "webhook", "default", TranslationQueues.Proofread];
             options.WorkerCount =
                 int.TryParse(Environment.GetEnvironmentVariable("MAX_CONCURRENT_JOBS"), out var maxConcurrentJobs)
                     ? maxConcurrentJobs

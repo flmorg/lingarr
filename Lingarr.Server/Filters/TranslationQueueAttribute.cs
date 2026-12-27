@@ -17,8 +17,14 @@ public class TranslationQueueAttribute : JobFilterAttribute, IElectStateFilter
         TranslationRequest? request = context.BackgroundJob.Job.Args
             .OfType<TranslationRequest>()
             .FirstOrDefault();
-        enqueuedState.Queue = request?.IsPriority == true
-            ? TranslationQueues.Priority
+        if (request?.IsPriority == true)
+        {
+            enqueuedState.Queue = TranslationQueues.Priority;
+            return;
+        }
+
+        enqueuedState.Queue = context.BackgroundJob.Job.Type == typeof(ProofreadJob)
+            ? TranslationQueues.Proofread
             : TranslationQueues.Standard;
     }
 }

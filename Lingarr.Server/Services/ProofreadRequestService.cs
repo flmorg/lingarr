@@ -108,6 +108,7 @@ public class ProofreadRequestService : IProofreadRequestService
         translationRequest.ErrorMessage = null;
         translationRequest.StackTrace = null;
         translationRequest.JobType = TranslationJobType.Proofread;
+        translationRequest.IsPriority = false;
         await _dbContext.SaveChangesAsync();
         await _eventService.LogEvent(translationRequest.Id, TranslationStatus.Pending, "Proofread queued");
 

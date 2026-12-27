@@ -142,6 +142,8 @@ public class StartupService : IHostedService
             { "PROOFREAD_PROMPT", SettingKeys.Translation.ProofreadPrompt },
             { "PROOFREAD_USER_PROMPT", SettingKeys.Translation.ProofreadUserPrompt },
             { "PROOFREAD_MODE", SettingKeys.Translation.ProofreadMode },
+            { "PROOFREAD_MODEL", SettingKeys.Translation.ProofreadModel },
+            { "AUTO_HEAL_UNTRANSLATED_LINES", SettingKeys.Translation.AutoHealUntranslatedLines },
             { "PROOFREAD_AFTER_TRANSLATION", SettingKeys.Translation.ProofreadAfterTranslation },
             { "PROOFREAD_DICTIONARY_PATH", SettingKeys.Translation.ProofreadDictionaryPath },
             { "PROOFREAD_ALLOWED_WORDS", SettingKeys.Translation.ProofreadAllowedWords },
