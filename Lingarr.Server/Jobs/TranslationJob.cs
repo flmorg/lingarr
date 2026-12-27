@@ -171,7 +171,7 @@ public class TranslationJob
                 {
                     if (persistedLines.TryGetValue(subtitle.Position, out var target))
                     {
-                        subtitle.TranslatedLines = [target];
+                        subtitle.TranslatedLines = target.Split('\n').ToList();
                     }
                 }
             }

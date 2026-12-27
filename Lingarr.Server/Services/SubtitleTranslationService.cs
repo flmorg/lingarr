@@ -213,7 +213,7 @@ public class SubtitleTranslationService
                 : ToSubtitleLines(translatedLines[0], contentLines.Count, preserveLineBreaks, stripSubtitleFormatting, subtitle.Position);
 
             var sourceText = string.Join(" ", contentLines);
-            var translatedText = string.Join(" ", subtitle.TranslatedLines);
+            var translatedText = string.Join("\n", subtitle.TranslatedLines);
             if (service != null && pair != null)
             {
                 _translationByPosition[subtitle.Position] = (service, pair);
@@ -400,7 +400,7 @@ public class SubtitleTranslationService
                     {
                         Position = subtitle.Position,
                         Source = string.Join(" ", stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines),
-                        Target = string.Join(" ", subtitle.TranslatedLines),
+                        Target = string.Join("\n", subtitle.TranslatedLines),
                         Service = entry.Service,
                         Pair = entry.Pair
                     };
