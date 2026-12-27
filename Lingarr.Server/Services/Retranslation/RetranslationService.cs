@@ -79,7 +79,7 @@ public class RetranslationService : IRetranslationService
                 .ToListAsync())
             .GroupBy(line => line.Position)
             .Select(group => group.Last())
-            .Where(line => UntranslatedLineDetector.IsUntranslated(line.Source, line.Target))
+            .Where(line => DefectiveLineDetector.IsDefective(line.Source, line.Target))
             .Select(line => line.Position)
             .ToList();
         if (positions.Count == 0)
