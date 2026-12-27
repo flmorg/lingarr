@@ -485,14 +485,17 @@ public class SubtitleTranslationService
         CancellationToken cancellationToken)
     {
         var lineSeparator = preserveLineBreaks ? "\n" : " ";
-        var batchItems = toTranslate.Select(subtitle =>
+        List<List<SubtitleLineMarkup>> markup = toTranslate
+            .Select(subtitle => stripSubtitleFormatting
+                ? []
+                : subtitle.Lines.Select(SubtitleLineMarkup.Parse).ToList())
+            .ToList();
+        var batchItems = toTranslate.Select((subtitle, index) => new BatchSubtitleItem
         {
-            var contentLines = stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines;
-            return new BatchSubtitleItem
-            {
-                Position = subtitle.Position,
-                Line = string.Join(lineSeparator, contentLines)
-            };
+            Position = subtitle.Position,
+            Line = string.Join(
+                lineSeparator,
+                stripSubtitleFormatting ? subtitle.PlaintextLines : markup[index].Select(line => line.Text))
         }).ToList();
 
         var batchResults = await candidate.Entry.BatchService!.TranslateBatchAsync(
@@ -501,8 +504,9 @@ public class SubtitleTranslationService
             candidate.Pair.Target,
             cancellationToken);
 
-        foreach (var subtitle in toTranslate)
+        for (int index = 0; index < toTranslate.Count; index++)
         {
+            SubtitleItem subtitle = toTranslate[index];
             var contentLines = stripSubtitleFormatting ? subtitle.PlaintextLines : subtitle.Lines;
             if (!batchResults.TryGetValue(subtitle.Position, out var translated))
             {
@@ -516,12 +520,15 @@ public class SubtitleTranslationService
                 translated = SubtitleFormatterService.RemoveMarkup(translated);
             }
 
-            subtitle.TranslatedLines = ToSubtitleLines(
+            List<string> translatedLines = ToSubtitleLines(
                 translated,
                 contentLines.Count,
                 preserveLineBreaks,
                 stripSubtitleFormatting,
                 subtitle.Position);
+            subtitle.TranslatedLines = markup[index].Count > 0
+                ? SubtitleLineMarkup.Restore(markup[index], translatedLines)
+                : translatedLines;
             _translationByPosition[subtitle.Position] = (candidate.Entry.Name, candidate.Pair);
         }
     }
@@ -544,10 +551,11 @@ public class SubtitleTranslationService
                 return splitLines;
             }
 
+            List<string> rebalanced = string.Join(" ", splitLines).SplitIntoBalancedLines(originalLineCount, MaxLineLength);
             _logger.LogWarning(
-                "Line break count mismatch at position {Position} (expected {Expected}, got {Actual}); collapsing to single line.",
-                position, originalLineCount, splitLines.Count);
-            return [string.Join(" ", splitLines)];
+                "Line break count mismatch at position {Position} (expected {Expected}, got {Actual}); rewrapped to {Rewrapped}.",
+                position, originalLineCount, splitLines.Count, rebalanced.Count);
+            return rebalanced;
         }
 
         return originalLineCount > 1 && stripSubtitleFormatting

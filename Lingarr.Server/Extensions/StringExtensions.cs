@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Lingarr.Server.Extensions;
 
@@ -32,6 +33,38 @@ public static class StringExtensions
             }
         }
         lines.Add(line.ToString());
+        return lines;
+    }
+
+    public static List<string> SplitIntoBalancedLines(this string text, int lineCount, int maxLineLength)
+    {
+        if (text.StartsWith('-'))
+        {
+            string[] speakers = Regex.Split(text, @"\s+(?=-\s*\S)");
+            if (speakers.Length == lineCount)
+            {
+                return speakers.ToList();
+            }
+        }
+
+        List<string> lines = [];
+        string remaining = text;
+        for (int left = lineCount; left > 1 && remaining.Length > maxLineLength; left--)
+        {
+            int target = remaining.Length / left;
+            int before = remaining.LastIndexOf(' ', target);
+            int after = remaining.IndexOf(' ', target);
+            if (before <= 0 && after < 0)
+            {
+                break;
+            }
+
+            int split = before <= 0 || (after >= 0 && after - target < target - before) ? after : before;
+            lines.Add(remaining[..split]);
+            remaining = remaining[(split + 1)..];
+        }
+
+        lines.Add(remaining);
         return lines;
     }
 }

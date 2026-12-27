@@ -417,7 +417,7 @@ public class TranslateControllerContentTests : IDisposable
             NewContent("<i>First line</i>", "Second line"));
 
         var results = AssertOk(response);
-        Assert.Equal("batch:<i>First line</i>", results.Single(result => result.Position == 0).Line);
+        Assert.Equal("<i>batch:First line</i>", results.Single(result => result.Position == 0).Line);
     }
 
     [Fact]

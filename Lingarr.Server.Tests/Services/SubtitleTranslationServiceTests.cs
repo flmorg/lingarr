@@ -748,6 +748,35 @@ public class SubtitleTranslationServiceTests
         Assert.Equal(["hola mundo extra"], subtitles[0].TranslatedLines);
     }
 
+    [Theory]
+    [InlineData(@"{\an8}SEND", "SEND", "TRIMITE", @"{\an8}TRIMITE")]
+    [InlineData("<i>Wait.\n</i>", "<i>Wait.\n</i>", "<i>Stai.\n</i>", "<i>Stai.\n</i>")]
+    [InlineData("<i>Hello there</i>\n<i>my friend</i>", "Hello there\nmy friend", "Salut\nprietene", "<i>Salut</i>\n<i>prietene</i>")]
+    [InlineData("- <i>Help me.</i>\n- Go home?", "- Help me.\n- Go home?", "- Ajutor. - Mergi acasă?", "- <i>Ajutor.</i>\n- Mergi acasă?")]
+    [InlineData(@"{\an8}- I'm the victim!" + "\n- No.", "- I'm the victim!\n- No.", "- Eu sunt victima! - Nu.", @"{\an8}- Eu sunt victima!" + "\n- Nu.")]
+    [InlineData("you did at <i>Yihe Daily</i>,", "you did at <i>Yihe Daily</i>,", "la <i>Yihe Daily</i>,", "la <i>Yihe Daily</i>,")]
+    [InlineData("<i>Everyone's looking forward</i>\n<i>to the new year's arrival.</i>", "Everyone's looking forward\nto the new year's arrival.", "Toți așteaptă cu nerăbdare sosirea anului nou.", "<i>Toți așteaptă cu nerăbdare</i>\n<i>sosirea anului nou.</i>")]
+    [InlineData("<i>Oh,</i>\n<i>no.</i>", "Oh,\nno.", "O, nu.", "<i>O, nu.</i>")]
+    public async Task ProcessSubtitleBatch_StripOff_KeepsMarkupAwayFromTheServiceAndRestoresIt(
+        string source, string expectedSent, string translation, string expected)
+    {
+        List<BatchSubtitleItem> seen = [];
+        BatchHarness harness = CreateBatchHarness(items =>
+        {
+            seen.AddRange(items);
+            return new Dictionary<int, string> { [1] = translation };
+        });
+        List<SubtitleItem> subtitles = [Subtitle(1, source.Split('\n'))];
+
+        await harness.Service.ProcessSubtitleBatch(subtitles, "en", "ro",
+            stripSubtitleFormatting: false,
+            preserveLineBreaks: true,
+            CancellationToken.None);
+
+        Assert.Equal(expectedSent, Assert.Single(seen).Line);
+        Assert.Equal(expected, string.Join("\n", subtitles[0].TranslatedLines));
+    }
+
     [Fact]
     public async Task ProcessSubtitleBatch_PreserveOffStripOnMultiLine_RewrapsLongTranslation()
     {
