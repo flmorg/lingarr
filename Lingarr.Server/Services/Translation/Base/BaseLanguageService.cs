@@ -231,7 +231,7 @@ public abstract class BaseLanguageService : BaseTranslationService
 
         foreach (var property in typeInfo.Properties)
         {
-            property.IsRequired = true;
+            property.IsRequired = property.Name != "source";
         }
     }
 

@@ -252,6 +252,60 @@ public class LocalAiServiceTests
         Assert.False(body.RootElement.TryGetProperty("response_format", out _));
     }
 
+    [Fact]
+    public async Task TranslateBatchAsync_ShouldRetryLines_WhenSourceDoesNotMatchPosition()
+    {
+        UseSettings(ChatEndpoint);
+        SetupResponseSequence(
+            ChatResponse(SourcedTranslations((1, "<i>hello!</i>", "Hola"), (2, "Hello", "Hola"))),
+            ChatResponse(SourcedTranslations((1, "Hello", "Buenas"), (2, "World", "Mundo"))));
+
+        Dictionary<int, string> result = await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+
+        Assert.Equal("Hola", result[1]);
+        Assert.Equal("Mundo", result[2]);
+        VerifyRequestsSent(2);
+    }
+
+    [Fact]
+    public async Task TranslateBatchAsync_ShouldAcceptMismatchedSource_WhenLastAttemptIsReached()
+    {
+        UseSettings(ChatEndpoint);
+        SetupResponse(() => ChatResponse(SourcedTranslations((1, "Hello", "Hola"), (2, "Wrld", "Mundo"))));
+
+        Dictionary<int, string> result = await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+
+        Assert.Equal("Mundo", result[2]);
+        VerifyRequestsSent(3);
+    }
+
+    [Fact]
+    public async Task TranslateBatchAsync_ShouldRequestSourceBeforeLine_WhenStructuredOutputEnabled()
+    {
+        UseSettings(ChatEndpoint);
+        List<string> requestBodies = CaptureRequestBodies(() => ChatResponse("{\"translations\":" + ValidJson + "}"));
+
+        await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+
+        using JsonDocument body = JsonDocument.Parse(Assert.Single(requestBodies));
+        JsonElement items = body.RootElement
+            .GetProperty("response_format")
+            .GetProperty("json_schema")
+            .GetProperty("schema")
+            .GetProperty("properties")
+            .GetProperty("translations")
+            .GetProperty("items");
+        string[] expected = ["position", "source", "line"];
+        Assert.Equal(expected, items.GetProperty("properties").EnumerateObject().Select(property => property.Name));
+        Assert.Equal(expected, items.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
+    }
+
+    private static string SourcedTranslations(params (int Position, string Source, string Line)[] items) =>
+        JsonSerializer.Serialize(new
+        {
+            translations = items.Select(item => new { position = item.Position, source = item.Source, line = item.Line })
+        });
+
     private static string Translations(IEnumerable<int> positions, string prefix) =>
         JsonSerializer.Serialize(new
         {

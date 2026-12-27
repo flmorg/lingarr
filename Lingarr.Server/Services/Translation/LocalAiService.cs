@@ -10,6 +10,7 @@ using Lingarr.Server.Exceptions;
 using Lingarr.Server.Extensions;
 using Lingarr.Server.Interfaces.Services;
 using Lingarr.Server.Models.Integrations.Translation;
+using Lingarr.Server.Services.Subtitle;
 using Lingarr.Server.Services.Translation.Base;
 
 namespace Lingarr.Server.Services.Translation;
@@ -263,7 +264,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
         };
         replacements["systemPrompt"] = ReplacePlaceholders(systemPrompt, replacements);
         replacements["userMessage"] = userMessage;
-        return await TranslateBatchWithStructuredOutput(replacements, cancellationToken);
+        return MergeByPosition(await RequestStructuredOutput(replacements, false, cancellationToken));
     }
 
     private async Task<string> CompleteWithLocalAiApi(
@@ -304,7 +305,10 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
         {
             try
             {
-                Dictionary<int, string> result = await TranslateBatchWithLocalAiApi(request, linked.Token);
+                Dictionary<int, string> result = await TranslateBatchWithLocalAiApi(
+                    request,
+                    attempt < _maxRetries,
+                    linked.Token);
                 foreach (BatchSubtitleItem item in request)
                 {
                     if (!translated.ContainsKey(item.Position) && result.TryGetValue(item.Position, out string? line))
@@ -389,6 +393,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
 
     private async Task<Dictionary<int, string>> TranslateBatchWithLocalAiApi(
         List<BatchSubtitleItem> subtitleBatch,
+        bool rejectMismatchedSource,
         CancellationToken cancellationToken)
     {
         if (!_isChatEndpoint)
@@ -401,15 +406,69 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
             return await TranslateBatchWithJsonParsing(subtitleBatch, cancellationToken);
         }
 
-        return await TranslateBatchWithStructuredOutput(
+        List<StructuredBatchResponse> items = await RequestStructuredOutput(
             GetBatchReplacements(_model!, JsonSerializer.Serialize(subtitleBatch)),
+            true,
             cancellationToken);
+        return MergeByPosition(rejectMismatchedSource ? RemoveMismatchedSource(subtitleBatch, items) : items);
     }
 
-    private async Task<Dictionary<int, string>> TranslateBatchWithStructuredOutput(
+    private List<StructuredBatchResponse> RemoveMismatchedSource(
+        List<BatchSubtitleItem> subtitleBatch,
+        List<StructuredBatchResponse> items)
+    {
+        Dictionary<int, string> sources = subtitleBatch
+            .GroupBy(item => item.Position)
+            .ToDictionary(group => group.Key, group => NormalizeSource(group.First().Line));
+        List<StructuredBatchResponse> matching = items
+            .Where(item => item.Source == null
+                           || (sources.TryGetValue(item.Position, out string? source)
+                               && source == NormalizeSource(item.Source)))
+            .ToList();
+        if (matching.Count < items.Count)
+        {
+            _logger.LogWarning(
+                "LocalAI returned {Count} lines whose source text does not match their position",
+                items.Count - matching.Count);
+        }
+
+        return matching;
+    }
+
+    private static string NormalizeSource(string line)
+    {
+        string text = SubtitleFormatterService.RemoveMarkup(line);
+        return string.Concat(text.Where(char.IsLetterOrDigit)).ToLowerInvariant();
+    }
+
+    private async Task<List<StructuredBatchResponse>> RequestStructuredOutput(
         Dictionary<string, string> replacements,
+        bool includeSource,
         CancellationToken cancellationToken)
     {
+        Dictionary<string, object> itemProperties = new()
+        {
+            ["position"] = new
+            {
+                type = "integer",
+                description = "Position number of the subtitle item"
+            }
+        };
+        if (includeSource)
+        {
+            itemProperties["source"] = new
+            {
+                type = "string",
+                description = "Original subtitle text of this position, copied unchanged"
+            };
+        }
+
+        itemProperties["line"] = new
+        {
+            type = "string",
+            description = $"Subtitle text translated into {_replacements["targetLanguage"]}"
+        };
+
         var responseFormat = new
         {
             type = "json_schema",
@@ -428,20 +487,8 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                             items = new
                             {
                                 type = "object",
-                                properties = new
-                                {
-                                    position = new
-                                    {
-                                        type = "integer",
-                                        description = "Position number of the subtitle item"
-                                    },
-                                    line = new
-                                    {
-                                        type = "string",
-                                        description = $"Subtitle text translated into {_replacements["targetLanguage"]}"
-                                    }
-                                },
-                                required = new[] { "position", "line" },
+                                properties = itemProperties,
+                                required = itemProperties.Keys.ToArray(),
                                 additionalProperties = false
                             }
                         }
@@ -501,7 +548,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                 throw new TranslationParseException("Failed to deserialize translated subtitles");
             }
 
-            return MergeByPosition(translatedItems);
+            return translatedItems;
         }
         catch (JsonException ex)
         {

@@ -9,4 +9,7 @@ public class StructuredBatchResponse
 
     [JsonPropertyName("position")]
     public int Position { get; set; }
+
+    [JsonPropertyName("source")]
+    public string? Source { get; set; }
 }
