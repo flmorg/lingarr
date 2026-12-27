@@ -300,6 +300,25 @@ public class LocalAiServiceTests
         Assert.Equal(expected, items.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
     }
 
+    [Fact]
+    public async Task TranslateBatchAsync_ShouldRequestExactLineCount_WhenStructuredOutputEnabled()
+    {
+        UseSettings(ChatEndpoint);
+        List<string> requestBodies = CaptureRequestBodies(() => ChatResponse("{\"translations\":" + ValidJson + "}"));
+
+        await _service.TranslateBatchAsync(Batch(), "en", "es", CancellationToken.None);
+
+        using JsonDocument body = JsonDocument.Parse(Assert.Single(requestBodies));
+        JsonElement translations = body.RootElement
+            .GetProperty("response_format")
+            .GetProperty("json_schema")
+            .GetProperty("schema")
+            .GetProperty("properties")
+            .GetProperty("translations");
+        Assert.Equal(2, translations.GetProperty("minItems").GetInt32());
+        Assert.Equal(2, translations.GetProperty("maxItems").GetInt32());
+    }
+
     private static string SourcedTranslations(params (int Position, string Source, string Line)[] items) =>
         JsonSerializer.Serialize(new
         {

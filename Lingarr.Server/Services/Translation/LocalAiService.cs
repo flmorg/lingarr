@@ -264,7 +264,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
         };
         replacements["systemPrompt"] = ReplacePlaceholders(systemPrompt, replacements);
         replacements["userMessage"] = userMessage;
-        return MergeByPosition(await RequestStructuredOutput(replacements, false, cancellationToken));
+        return MergeByPosition(await RequestStructuredOutput(replacements, null, cancellationToken));
     }
 
     private async Task<string> CompleteWithLocalAiApi(
@@ -408,7 +408,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
 
         List<StructuredBatchResponse> items = await RequestStructuredOutput(
             GetBatchReplacements(_model!, JsonSerializer.Serialize(subtitleBatch)),
-            true,
+            subtitleBatch.Count,
             cancellationToken);
         return MergeByPosition(rejectMismatchedSource ? RemoveMismatchedSource(subtitleBatch, items) : items);
     }
@@ -443,7 +443,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
 
     private async Task<List<StructuredBatchResponse>> RequestStructuredOutput(
         Dictionary<string, string> replacements,
-        bool includeSource,
+        int? sourceLineCount,
         CancellationToken cancellationToken)
     {
         Dictionary<string, object> itemProperties = new()
@@ -454,7 +454,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                 description = "Position number of the subtitle item"
             }
         };
-        if (includeSource)
+        if (sourceLineCount.HasValue)
         {
             itemProperties["source"] = new
             {
@@ -469,6 +469,23 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
             description = $"Subtitle text translated into {_replacements["targetLanguage"]}"
         };
 
+        Dictionary<string, object> translations = new()
+        {
+            ["type"] = "array",
+            ["items"] = new
+            {
+                type = "object",
+                properties = itemProperties,
+                required = itemProperties.Keys.ToArray(),
+                additionalProperties = false
+            }
+        };
+        if (sourceLineCount.HasValue)
+        {
+            translations["minItems"] = sourceLineCount.Value;
+            translations["maxItems"] = sourceLineCount.Value;
+        }
+
         var responseFormat = new
         {
             type = "json_schema",
@@ -479,20 +496,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
                 schema = new
                 {
                     type = "object",
-                    properties = new
-                    {
-                        translations = new
-                        {
-                            type = "array",
-                            items = new
-                            {
-                                type = "object",
-                                properties = itemProperties,
-                                required = itemProperties.Keys.ToArray(),
-                                additionalProperties = false
-                            }
-                        }
-                    },
+                    properties = new { translations },
                     required = new[] { "translations" },
                     additionalProperties = false
                 }
