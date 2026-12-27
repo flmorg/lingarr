@@ -226,6 +226,30 @@ public class LocalAiServiceTests
     }
 
     [Fact]
+    public async Task TranslateBatchAsync_ShouldSplitBatch_WhenResponseIsUnparsable()
+    {
+        UseSettings(ChatEndpoint);
+        List<BatchSubtitleItem> batch = Enumerable.Range(1, 5)
+            .Select(position => new BatchSubtitleItem { Position = position, Line = $"source {position}." })
+            .ToList();
+        Queue<HttpResponseMessage> responses = new([
+            ChatResponse(MalformedJson),
+            ChatResponse(Translations(Enumerable.Range(1, 3), "first")),
+            ChatResponse(Translations(Enumerable.Range(4, 2), "second"))
+        ]);
+        List<string> requestBodies = CaptureRequestBodies(() => responses.Dequeue());
+
+        Dictionary<int, string> result = await _service.TranslateBatchAsync(batch, "en", "es", CancellationToken.None);
+
+        Assert.Equal(5, result.Count);
+        Assert.Equal("first 3", result[3]);
+        Assert.Equal("second 4", result[4]);
+        Assert.Equal(3, requestBodies.Count);
+        Assert.DoesNotContain("source 4.", requestBodies[1]);
+        Assert.DoesNotContain("source 3.", requestBodies[2]);
+    }
+
+    [Fact]
     public async Task TranslateBatchAsync_ShouldNotRetry_WhenRequestFailsWithNonRetryableStatus()
     {
         // Arrange

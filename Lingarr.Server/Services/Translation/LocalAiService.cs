@@ -22,6 +22,7 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
     private static readonly Regex JsonResiduePattern = new(@"\s*\}[\s{},\[\]""]*$", RegexOptions.Compiled);
 
     private const int RetryContextLines = 5;
+    private const int MinimumBatchSize = 2;
 
     private readonly HttpClient _httpClient;
     private readonly IRequestTemplateService _requestTemplateService;
@@ -349,6 +350,27 @@ public class LocalAiService : BaseLanguageService, ITranslationService, IBatchTr
 
                 await Task.Delay(wait, linked.Token).ConfigureAwait(false);
                 delay = TimeSpan.FromTicks(delay.Ticks * _retryDelayMultiplier);
+            }
+            catch (TranslationParseException ex) when (ex.InnerException is JsonException && request.Count > MinimumBatchSize)
+            {
+                _logger.LogWarning(
+                    "{ServiceName} returned an unparsable response for {Count} lines. Splitting the batch in two",
+                    "LocalAI", request.Count);
+
+                foreach (BatchSubtitleItem[] half in request.Chunk((request.Count + 1) / 2))
+                {
+                    Dictionary<int, string> result = await TranslateBatchAsync(
+                        half.ToList(),
+                        sourceLanguage,
+                        targetLanguage,
+                        cancellationToken);
+                    foreach (KeyValuePair<int, string> line in result)
+                    {
+                        translated.TryAdd(line.Key, line.Value);
+                    }
+                }
+
+                return translated;
             }
             catch (TranslationParseException ex)
             {
